@@ -34,6 +34,7 @@ pin `cadbuildr-foundation>=0.3.0,<0.4.0`.
 - Joint DOF and sketch-dimension fields are documented in rad / mm (`@unit` in the schema).
 
 **Also in this release**
+- Fix: `Bezier` and `BSpline` are sketch elements, so a closed shape that uses one no longer makes `show_dag` loop (monorepo #1253).
 - Sketch constraints (opt-in): `sketch.constrain([...])` with `Coincident`, `Horizontal`, `Vertical`, `Parallel`, `Perpendicular`, `Tangent`, `Equal`, `Fix`, `Distance`, `HorizontalDistance`, `VerticalDistance`, `Radius`, `Diameter`, `Angle`, `Concentric` and `PointOnLine`. They are solved into plain coordinates when the sketch is serialised, so kernels are unchanged.
 - Libraries (`cadbuildr.foundation.library`): `@part` / `@assembly` / `@operation` decorators with typed inputs (`Num`, `OneOf`, `Color`, `InputOf`). Libraries are discovered through the `cadbuildr.libraries` entry point and listed in a manifest. The CLI (`python -m cadbuildr.foundation.library`) provides eval / insert / sources. `PartRoot` / `AssemblyRoot` gain an optional `library: LibraryRef`.
 - Source locations on DAG nodes (opt-in): with `CADBUILDR_WITH_SOURCE=1` or `source_capture.enable()`, nodes carry `src` / `fieldSrc`. `show` / `show_dag` take `with_source=`. Columns and `fieldSrc` need Python 3.11 or later; on 3.10 only file and line are recorded.

@@ -5,12 +5,13 @@ from __future__ import annotations
 from typing import List, Optional, Any, Dict, Union, Iterable
 from pydantic import BaseModel, Field, model_validator
 from ..runtime import Computable, _eval_expr, run_method
+from cadbuildr.foundation.mixin.sketch_mixin import SketchElementMixin
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from .point import Point
     from .sketch import Sketch
 
-class Bezier(BaseModel, Computable):
+class Bezier(SketchElementMixin, BaseModel, Computable):
     """Generated from GraphQL object Bezier."""
 
 

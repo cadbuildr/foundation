@@ -162,7 +162,7 @@ from .wrap import Wrap
 BoundaryElement2D = Union[Line, Arc, EllipseArc, Spline, Bezier, BSpline]
 ClosedShape2D = Union[Circle, ProjectedEdges, Ellipse, Polygon, Hexagon, RegularPolygon, RectangleRounded, Trapezoid, Triangle, CompactPolygon, SlotCenterToCenter, SlotOverall, SlotCenterPoint, Offset2D, Trace, Text, TextOnPath, ConvexHull, CustomClosedShape, SVGShape, Square, Rectangle, SquareFromCenterAndSide, RectangleFrom2Points, RectangleFromCenterAndSides]
 LoftSection2D = Union[Circle, ProjectedEdges, Ellipse, Polygon, Hexagon, RegularPolygon, CustomClosedShape, CustomOpenShape, CompactPolygon, CompactPolyline, SVGShape, Square, Rectangle, SquareFromCenterAndSide, RectangleFrom2Points, RectangleFromCenterAndSides]
-Shape2D = Union[Circle, Ellipse, Polygon, Hexagon, RegularPolygon, CustomClosedShape, Square, Rectangle, SquareFromCenterAndSide, RectangleFrom2Points, RectangleFromCenterAndSides, Line, Arc, EllipseArc, Spline, Point]
+Shape2D = Union[Circle, Ellipse, Polygon, Hexagon, RegularPolygon, CustomClosedShape, Square, Rectangle, SquareFromCenterAndSide, RectangleFrom2Points, RectangleFromCenterAndSides, Line, Arc, EllipseArc, Spline, Bezier, BSpline, Point]
 Path3D = Union[Helix3D, Spline3D, CompositeCurve, IntersectionCurve, IsoparametricCurve, ProjectedCurve]
 SketchConstraint = Union[Coincident, PointOnLine, Horizontal, Vertical, Parallel, Perpendicular, Equal, Tangent, Concentric, Fix, Distance, HorizontalDistance, VerticalDistance, Angle, Radius, Diameter]
 TextPath = Union[Line, Arc, Circle, CustomOpenShape, CustomClosedShape]
