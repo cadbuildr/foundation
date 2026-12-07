@@ -1,8 +1,31 @@
 # Changelog
 
+## 0.4.0
+
+Released 2026-12-06. Libraries built for this release pin `cadbuildr-foundation>=0.3.0,<0.5.0`.
+
+**The node runtime is Rust; pydantic is gone**
+- Node classes, derived fields, expansion and the DAG converter now run in a Rust core built into this wheel (the module `cadbuildr_foundation_core`). There is one wheel per platform; the sdist needs a Rust toolchain.
+- `pydantic` is no longer a dependency. Subclassing `Part` and `Assembly`, setting your own attributes on them, mutating list fields in place and `model_copy(update=...)` work as before. Code that called other pydantic methods on Foundation nodes (`model_dump`, `model_validate`, …) has to change.
+- `show_dag` returns the same DAG, byte for byte, on the documentation examples, and is about 50 times faster.
+- The schema is written in a new schema language (`.fdn`) and the generated Python and Rust come from it.
+
+**Hand a model to a kernel without JSON** (`cadbuildr.foundation.handoff`, new)
+- `dag_handle(obj)` converts a model once and returns a handle: `.identity` (a cache key), `.rev` (the revision id, `ck1:<sha-256>`) and `__fdn_dag__()`, a `PyCapsule` named `cadbuildr.foundation.dag.v1` that a kernel in the same process reads directly. The interface is specified in `rust/foundation-core/src/dag_handle.rs`. `cadbuildr-castiron` (`castiron.build(obj)`) uses it for the IronStream kernel and its geometry cache.
+- `rev(obj)` gives a model's revision id: two models with the same id are the same model, whatever their node ids.
+
+**Also in this release**
+- Materials library: `material_properties(name)` returns density, stiffness, thermal figures… in SI units (`require(...)` raises when a figure is missing); `register_material` adds one.
+- `MeshBody`: a closed triangle mesh as a solid node, carried in the DAG (`MeshBody("part.stl")`, `MeshBody.from_arrays(...)`, `Part.from_mesh(...)`).
+- `cadbuildr.foundation.generative.GenerativeBody`: a topology-optimised part pinned to a content-addressed result, so building a model never re-optimises.
+- Interfaces can name the surface they stand for (`surface=`), so an exporter can hand those faces over under the interface name.
+- Save a hand-drawn part to a library: `python -m cadbuildr.foundation.library extract`.
+- `Assembly(components=[...])` accepts Part and Assembly instances.
+- Fix: libraries are found without entry points (`library_root_of`, project libraries).
+
 ## 0.3.0
 
-Synced from the CADbuildr monorepo (Nov-27). Libraries built for this release
+Released 2026-11-27. Libraries built for this release
 pin `cadbuildr-foundation>=0.3.0,<0.4.0`.
 
 **Design checks: `__checks__` hook, reports, recursive `check()`**
@@ -34,7 +57,7 @@ pin `cadbuildr-foundation>=0.3.0,<0.4.0`.
 - Joint DOF and sketch-dimension fields are documented in rad / mm (`@unit` in the schema).
 
 **Also in this release**
-- Fix: `Bezier` and `BSpline` are sketch elements, so a closed shape that uses one no longer makes `show_dag` loop (monorepo #1253).
+- Fix: `Bezier` and `BSpline` are sketch elements, so a closed shape that uses one no longer makes `show_dag` loop.
 - Sketch constraints (opt-in): `sketch.constrain([...])` with `Coincident`, `Horizontal`, `Vertical`, `Parallel`, `Perpendicular`, `Tangent`, `Equal`, `Fix`, `Distance`, `HorizontalDistance`, `VerticalDistance`, `Radius`, `Diameter`, `Angle`, `Concentric` and `PointOnLine`. They are solved into plain coordinates when the sketch is serialised, so kernels are unchanged.
 - Libraries (`cadbuildr.foundation.library`): `@part` / `@assembly` / `@operation` decorators with typed inputs (`Num`, `OneOf`, `Color`, `InputOf`). Libraries are discovered through the `cadbuildr.libraries` entry point and listed in a manifest. The CLI (`python -m cadbuildr.foundation.library`) provides eval / insert / sources. `PartRoot` / `AssemblyRoot` gain an optional `library: LibraryRef`.
 - Source locations on DAG nodes (opt-in): with `CADBUILDR_WITH_SOURCE=1` or `source_capture.enable()`, nodes carry `src` / `fieldSrc`. `show` / `show_dag` take `with_source=`. Columns and `fieldSrc` need Python 3.11 or later; on 3.10 only file and line are recorded.

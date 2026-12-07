@@ -37,7 +37,7 @@ from .gen.models import (
     AssemblyRoot,
 )
 from .helpers import PlaneFactory
-from .constants import ColorSpec, PLANES_CONFIG, resolve_color
+from .constants import PLANES_CONFIG
 from .math_utils import (
     quaternion_to_axes,
     axis_angle_to_quaternion,
@@ -919,7 +919,7 @@ def _fully_expand_operation(operation: Any) -> Any:
     it either, and the kernel — which has no real ``Hole`` handler — fails to
     build the geometry. Loop until the result is no longer expandable.
     """
-    from .gen.runtime import Expandable
+    from .runtime import Expandable
 
     # Guard against a pathological expand() that never reaches a terminal node.
     for _ in range(100):
@@ -2020,40 +2020,6 @@ def interface_apply_method(inst: Any, assembly: Any) -> bool:
     return True
 
 
-# Counters for unique naming
-_material_counter = 0
-
-
-@register_method_fn("paint_method")
-def paint_method(
-    inst: Part | Assembly, color: ColorSpec, transparency: float = 0.5
-) -> bool:
-    """Paint a part (creates Material instance).
-
-    ``color`` may be a named color, a hex string (e.g. ``"#212121"``), or an
-    ``[r, g, b]`` sequence; see :func:`cadbuildr.foundation.constants.resolve_color`.
-    """
-    global _material_counter
-    from .gen.models import Material, MaterialOptions
-
-    # Resolve named color / hex string / [r, g, b] to an RGB triple.
-    diffuse_color = resolve_color(color)
-
-    # Create Material instance
-    _material_counter += 1
-    material = Material(
-        name=f"Material_{_material_counter}",
-        painted_node_ids=[],
-        options=MaterialOptions(
-            diffuse_color=diffuse_color, transparency=float(transparency)
-        ),
-    )
-
-    # Store material on instance
-    object.__setattr__(inst, "_material", material)
-    return True
-
-
 @register_method_fn("translate_method")
 def translate_method(inst: Part | Assembly, translation: Sequence[float]) -> bool:
     """Translate a part or assembly by updating its frame position.
@@ -2134,14 +2100,12 @@ def to_dag_method(
 def _to_dag(
     inst: Part | Assembly, memo: dict[str, Any] | None, with_source: bool
 ) -> dict[str, Any]:
-    from .foundation_hooks import setup_foundation_hooks
-    from .gen.dag import pydantic_to_dag
+    from .dag_format import pydantic_to_dag
     from .constants import DEFAULT_TYPE_REGISTRY
 
     if memo is None:
         memo = {}
 
-    hooks = setup_foundation_hooks()
     type_registry = DEFAULT_TYPE_REGISTRY.copy()
 
     # Convert to root if needed
@@ -2153,7 +2117,7 @@ def _to_dag(
     # Resolve slug-name collisions across the full tree before serializing.
     _finalize_root_names(inst)
 
-    pydantic_to_dag(inst, memo, type_registry, hooks, with_source=with_source)
+    pydantic_to_dag(inst, memo, type_registry, with_source=with_source)
 
     # Return raw memo dictionary (like old foundation)
     return memo
@@ -2291,7 +2255,7 @@ def _sync_library(root: Any, source: Any) -> None:
 def _inherit_component_source(root: Any, component: Any) -> None:
     """A root stands for the user's Part/Assembly: point it at that object's
     construction site (``source_capture``), not at the conversion call."""
-    from .gen.dag.conversion import SOURCE_ATTR
+    from .dag_format import SOURCE_ATTR
 
     meta = component.__dict__.get(SOURCE_ATTR)
     if meta and meta.get("src"):

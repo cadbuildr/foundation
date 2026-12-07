@@ -1,4 +1,4 @@
-"""MoveFace / DeleteFace (#1200): node defaults and DAG shape."""
+"""MoveFace / DeleteFace: node defaults and DAG shape."""
 
 from cadbuildr.foundation import (
     ContainsPointFinderRule,

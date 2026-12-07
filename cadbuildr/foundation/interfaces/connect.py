@@ -109,9 +109,14 @@ def _add_interface(
     group: Optional[str] = None,
     required: bool = False,
     role: Optional[str] = None,
+    surface: Any = None,
 ) -> InterfaceNode:
     """Bind ``interface`` to ``anchor`` (an Anchor, or the name of one of this
-    component's anchors). The interface is named after its anchor."""
+    component's anchors). The interface is named after its anchor.
+
+    ``surface``: the faces of the body the interface stands for, as a surface
+    reference (``FeatureCapRef(extrusion, CapEnd.END)``); exporters hand them
+    over under the interface name."""
     if not isinstance(interface, Interface):
         raise TypeError(
             f"add_interface: expected a cadbuildr.foundation.interfaces type, got {interface!r}"
@@ -134,6 +139,7 @@ def _add_interface(
         role=StringParameter(value=role or interface.role),
         group=StringParameter(value=group) if group else None,
         required=BoolParameter(value=True) if required else None,
+        surface=surface,
     )
     object.__setattr__(node, _SPEC_ATTR, interface)
     object.__setattr__(node, _OWNER_ATTR, self)

@@ -1,18 +1,17 @@
-"""Utilities for creating and formatting DAG structures from Pydantic models."""
+"""Utilities for creating and formatting DAG structures from Foundation nodes."""
 
 from typing import Any, Dict, List, Optional
 
-from cadbuildr.foundation.constants import DEFAULT_TYPE_REGISTRY, DEFAULT_VALID_TYPES
+from cadbuildr.foundation.constants import DEFAULT_TYPE_REGISTRY
 from cadbuildr.foundation.gen.models import Part, Assembly
-from cadbuildr.foundation.gen.dag import (
+from cadbuildr.foundation.dag_format import (
     format_dag,
     pydantic_to_dag,
     has_cycle,
     has_link_cycle,
+    print_node_hierarchy_report,
 )
-from cadbuildr.foundation.gen.dag.validation import print_node_hierarchy_report
-from cadbuildr.foundation.foundation_hooks import setup_foundation_hooks
-from cadbuildr.foundation import source_capture
+from cadbuildr.foundation import _core, source_capture
 
 
 def _resolve_with_source(with_source: Optional[bool]) -> bool:
@@ -77,22 +76,14 @@ def _show_dag(
         obj = _convert_component_to_root(obj)
         _finalize_root_names(obj)
 
-    # Set up foundation-specific hooks
-    hooks = setup_foundation_hooks()
-
-    memo: Dict[str, Any] = {}
-    type_registry = {}
-
     # Build type registry from valid_types
     if valid_types is None:
-        valid_types = DEFAULT_VALID_TYPES
         type_registry = DEFAULT_TYPE_REGISTRY.copy()
     else:
-        # Create type registry from provided valid_types
         type_registry = {type_name: i for i, type_name in enumerate(valid_types)}
 
-    root_id = pydantic_to_dag(obj, memo, type_registry, hooks, with_source=with_source)
-    dag_data = format_dag(memo, root_id, type_registry)
+    # Expand + hash + serialize, all in the Rust core.
+    dag_data = _core.to_dag(obj, type_registry, with_source)
 
     # Add serializableNodes mapping for frontend compatibility
     dag_data["serializableNodes"] = type_registry

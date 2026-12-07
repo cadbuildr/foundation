@@ -41,6 +41,7 @@ from cadbuildr.foundation.library.evaluate import evaluate
 from cadbuildr.foundation.library.registry import (
     MANIFEST_FORMAT,
     library_id_for,
+    library_root_of,
     parse_docstring,
 )
 
@@ -245,7 +246,7 @@ def test_configurations_presets_then_table_rows():
 
 
 def _lib() -> str:
-    """The library id this module's items carry (depends on how pytest/Bazel imported it)."""
+    """The library id this module's items carry (depends on how pytest imported it)."""
     return item_for(TBearing).id.rsplit(":", 1)[0]
 
 
@@ -397,7 +398,7 @@ def test_library_source_recorded_for_installed_module():
     # A test module is not an installed library: its folder (a git checkout
     # here: "git <remote>@<sha>[ dirty]"), or nothing.
     if "." in __name__:
-        pytest.skip("imported as a package (Bazel): its root is not a library folder")
+        pytest.skip("imported as a package: its root is not a library folder")
     assert stamp["source"] is None or stamp["source"].startswith(("local ", "git "))
 
 
@@ -502,3 +503,52 @@ def test_cadbuildr_project_alias_registers_a_library_item():
     }
     result = evaluate({"item": item.id, "inputs": {"n": 3}})
     assert result["ok"], result
+
+
+def test_library_root_without_entry_points(monkeypatch):
+    """Source trees and web (Pyodide) archives have no ``cadbuildr.libraries``
+    entry points: the root is the deepest package declaring ``LIBRARY_ID``."""
+    import types
+
+    from cadbuildr.foundation.library import sources
+
+    monkeypatch.setattr(sources, "library_entry_points", lambda refresh=False: {})
+    for name, lib_id in [
+        ("cadbuildr.tlab", None),
+        ("cadbuildr.tlab.labware", "tlab.labware"),
+        ("cadbuildr.tlab.labware.plates", None),
+    ]:
+        mod = types.ModuleType(name)
+        if lib_id:
+            mod.LIBRARY_ID = lib_id
+        monkeypatch.setitem(sys.modules, name, mod)
+
+    root = library_root_of("cadbuildr.tlab.labware.plates")
+    assert root == "cadbuildr.tlab.labware"
+    assert library_id_for(root) == "tlab.labware"
+    # No LIBRARY_ID anywhere: the namespace rule still applies.
+    assert library_root_of("cadbuildr.tnone.sub.x") == "cadbuildr.tnone"
+
+
+def test_cadbuildr_projects_library_resolves_without_entry_point(tmp_path):
+    # demo_skate / sesame_robot live under cadbuildr_projects: without an entry
+    # point (source trees, web-archive loads) the id and the import root must
+    # still come from the namespace.
+    pkg = tmp_path / "cadbuildr_projects" / "toy_proj"
+    pkg.mkdir(parents=True)
+    (pkg.parent / "__init__.py").write_text("")
+    (pkg / "__init__.py").write_text(LIB_SOURCE)
+    proc = subprocess.run(
+        [sys.executable, "-m", "cadbuildr.foundation.library", "eval"],
+        input=json.dumps({"item": "toy_proj:Wheel", "inputs": {}}),
+        capture_output=True,
+        text=True,
+        env={
+            **os.environ,
+            "PYTHONPATH": f"{tmp_path}{os.pathsep}{os.environ.get('PYTHONPATH', '')}",
+        },
+        cwd=tmp_path,
+    )
+    result = json.loads(proc.stdout)
+    assert result["ok"] is True, result
+    assert _library_refs(result["dag"])[0]["item"] == "toy_proj:Wheel"

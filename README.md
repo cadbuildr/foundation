@@ -2,7 +2,35 @@
 
 ## Summary
 
-Schema-driven Python types for CAD modeling, generated from the GraphQL foundation schema.
+Schema-driven Python types for CAD modeling, generated from the `.fdn` Foundation schema and backed by the Rust node runtime (`rust/foundation-py`).
+
+## Install
+
+```bash
+pip install cadbuildr-foundation
+```
+
+One wheel per platform (Linux, macOS, Windows; Python 3.10+). The Rust node
+runtime is built into it; installing from the sdist needs a Rust toolchain.
+
+## Example
+
+```python
+from cadbuildr.foundation import Part, Sketch, Square, Extrusion
+from cadbuildr.foundation.dag_utils import show_dag
+
+class Plate(Part):
+    def __init__(self, side=40, thickness=10):
+        s = Sketch(self.xy())
+        self.add_operation(Extrusion(Square.from_center_and_side(s.origin, side), thickness))
+
+dag = show_dag(Plate())
+print(len(dag["DAG"]), "nodes")
+```
+
+`show_dag` gives the model as a JSON DAG, the form a CAD kernel or the
+CADbuildr viewer reads. A kernel in the same process can read it without JSON:
+see `cadbuildr.foundation.handoff` (used by `cadbuildr-castiron`).
 
 ## Tags
 
@@ -22,15 +50,18 @@ green
 
 ### Upstream
 
-- (none)
+- `rust/foundation-py` (`cadbuildr-foundation-core`, the node runtime)
+- the Foundation schema (`.fdn` files), compiled at generation time
 
 ### Downstream
 
-- (none)
+- `cadbuildr-castiron` builds Foundation models with the IronStream kernel.
 
 ## Notes
 
-`cadbuildr/foundation/gen/` is generated from the CADbuildr foundation GraphQL schema and shipped prebuilt in this repository; do not edit it by hand.
+The node types are defined in the Foundation schema (`.fdn` files). `cadbuildr/foundation/gen/` and `rust/foundation-core/src/gen/` are generated from it: change the schema, not those files.
+
+Every node class (`Part`, `Sketch`, `Circle`…) subclasses `cadbuildr.foundation._core.Model`, a Rust-backed class: fields live in the Rust core, reading one returns the object that was stored (list fields are live Python lists), derived fields are computed on first read, and `show_dag` converts in Rust. Subclassing, own attributes, mixins, monkeypatching, `model_fields`, `model_post_init`, `model_copy`, `copy` / `pickle` and `==` behave as with the former pydantic models (see `_core.py`). Externs not ported to Rust are Python functions registered in `cadbuildr.foundation.runtime`.
 
 ## Kernel API Contract
 
@@ -39,7 +70,7 @@ green
 
 ## Local viewer and screenshots (broker)
 
-For interactive `show(...)` plus Hub viewer screenshots, use the local CADbuildr broker and its README.
+For interactive `show(...)` plus Hub viewer screenshots, use the local broker (`cadbuildr-broker`; its README has the setup).
 
 **Python helpers** (from the installed Foundation package):
 

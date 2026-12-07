@@ -1,8 +1,6 @@
-"""Curves and sketch (#1208): new Path3D curves, sketch "Use" (ProjectedEdges)
+"""Curves and sketch: new Path3D curves, sketch "Use" (ProjectedEdges)
 and sketch mirror of every boundary element."""
 
-import pathlib
-import re
 
 import pytest
 from cadbuildr.foundation import (
@@ -36,11 +34,6 @@ from cadbuildr.foundation import (
 )
 from cadbuildr.foundation.dag_utils import show_dag
 
-# Monorepo root (six levels up); a shallow standalone checkout has fewer
-# parents, so fall back to the filesystem root, where the schema is absent.
-_PARENTS = pathlib.Path(__file__).resolve().parents
-SCHEMA = _PARENTS[min(6, len(_PARENTS) - 1)] / "schemas/foundation/schema.graphql"
-
 
 def _xy(p):
     return (round(p.x.value, 9), round(p.y.value, 9))
@@ -54,20 +47,6 @@ def _types(part):
     dag = show_dag(part)
     names = {v: k for k, v in dag["serializableNodes"].items()}
     return {names[n["type"]] for n in dag["DAG"].values()}
-
-
-def test_body_operation_is_solid_plus_surface_operations():
-    if not SCHEMA.exists():
-        pytest.skip("schema.graphql only exists in the monorepo")
-    text = SCHEMA.read_text()
-
-    def members(name):
-        m = re.search(r"union %s =\s*\n((?:\s*\|?\s*\w+\s*\n)+)" % name, text)
-        return {x.strip(" |") for x in m.group(1).split("\n") if x.strip(" |")}
-
-    assert members("BodyOperation") == members("SolidOperation") | members(
-        "SurfaceOperation"
-    )
 
 
 def test_new_curves_are_sweep_paths():

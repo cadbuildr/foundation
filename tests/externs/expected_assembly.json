@@ -1,0 +1,17 @@
+{
+ "anchors_basic": "72866b95ba2954f9",
+ "anchors_unowned_namespace": "a929927d823b4301",
+ "connections": "60407d687874192a",
+ "ground_cases": "f983ad6d5508bdb5",
+ "interfaces": "d05bb26fc4d34e81",
+ "joints_all_kinds": "708273b62b5fa79b",
+ "nested_and_foreign": "18c1da385496981b",
+ "pattern_subassembly": "8ad12aa6d7274178",
+ "patterns_added": "5f03bd2f67e8a665",
+ "patterns_jointed": "fb8e5a81a2d58a0b",
+ "patterns_replicate": "37a5e6336ab5e074",
+ "relation_conflict": "24fb5241f4553783",
+ "relations": "ec1f6f012665b2dd",
+ "sketch_constrain": "42c8a887abe6b92c",
+ "subclasses_and_add_component": "b742915b6318c026"
+}

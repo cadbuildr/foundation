@@ -46,6 +46,7 @@ real filename (and registered in ``linecache`` if no file exists on disk).
 from __future__ import annotations
 
 import ast
+import inspect
 import linecache
 import numbers
 import os
@@ -55,9 +56,10 @@ from contextlib import contextmanager
 from enum import Enum
 from typing import Any, Dict, Iterator, List, Optional, Tuple
 
-from pydantic import BaseModel
 
-from .gen.dag.conversion import SOURCE_ATTR, get_source
+from . import _core
+from ._core import Model as BaseModel, native
+from .dag_format import SOURCE_ATTR, get_source
 
 __all__ = [
     "ENV_VAR",
@@ -122,12 +124,14 @@ def enable(root: Optional[str] = None) -> None:
         set_root(root)
     _install()
     _ENABLED = True
+    native.set_construct_hook(_on_native_construct)
 
 
 def disable() -> None:
     """Turn capture off. Already-recorded locations are kept."""
     global _ENABLED
     _ENABLED = False
+    native.set_construct_hook(None)
 
 
 @contextmanager
@@ -214,6 +218,42 @@ def _wrap_init(cls: type) -> None:
     __init__.__doc__ = getattr(own, "__doc__", None)
     __init__.__cadbuildr_source_capture__ = True  # type: ignore[attr-defined]
     cls.__init__ = __init__  # type: ignore[misc]
+
+
+def _wrap_component_subclass(cls: type) -> None:
+    """A user ``Part`` / ``Assembly`` subclass records where it was built
+    before its own ``__init__`` runs (whether or not that calls
+    ``super().__init__()``), so the root points at ``Block()``, not at a line
+    inside ``Block.__init__``."""
+    from .gen.models import Assembly, Part
+
+    own = cls.__dict__.get("__init__")
+    if own is None or not issubclass(cls, (Part, Assembly)):
+        return
+    if getattr(own, "__cadbuildr_source_capture__", False):
+        return
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        if _ENABLED and not _SUSPENDED and SOURCE_ATTR not in self.__dict__:
+            _capture(self, (), {})
+        own(self, *args, **kwargs)
+
+    __init__.__wrapped__ = own  # type: ignore[attr-defined]
+    __init__.__qualname__ = getattr(own, "__qualname__", f"{cls.__qualname__}.__init__")
+    __init__.__doc__ = getattr(own, "__doc__", None)
+    try:
+        __init__.__signature__ = inspect.signature(own)  # type: ignore[attr-defined]
+    except (TypeError, ValueError):
+        pass
+    __init__.__cadbuildr_source_capture__ = True  # type: ignore[attr-defined]
+    # The user's own __init__ (its signature = the class's inputs).
+    __init__.__foundation_original_init__ = getattr(  # type: ignore[attr-defined]
+        own, "__foundation_original_init__", own
+    )
+    cls.__init__ = __init__  # type: ignore[misc,method-assign]
+
+
+_core.SUBCLASS_HOOKS.append(_wrap_component_subclass)
 
 
 # --------------------------------------------------------------------------- #
@@ -423,6 +463,13 @@ def _build_site(frame: Any) -> _CallSite:
 # --------------------------------------------------------------------------- #
 
 
+def _on_native_construct(obj: Any, kwargs: Dict[str, Any]) -> None:
+    """A node the Rust core built (inside a ported extern): record where user
+    code caused it, as the wrapped ``__init__`` does for Python-built ones."""
+    if _ENABLED and not _SUSPENDED and SOURCE_ATTR not in obj.__dict__:
+        _capture(obj, (), kwargs)
+
+
 def _capture(obj: Any, args: Tuple[Any, ...], kwargs: Dict[str, Any]) -> None:
     try:
         callee = sys._getframe(1)  # the wrapper's frame
@@ -527,7 +574,7 @@ def _call_items(
 def _primitive(value: Any) -> Any:
     """Unwrap ``*Parameter`` models to their ``value``."""
     if isinstance(value, BaseModel):
-        data = value.__dict__
+        data = native.raw_fields(value)
         if "value" in data and type(value).__name__.endswith("Parameter"):
             return data["value"]
     return value
@@ -566,7 +613,8 @@ def _map_fields(
     items = _call_items(obj, site, callee, args, kwargs)
     if not items:
         return {}
-    data = obj.__dict__
+    # Stored values only (reading a derived field would compute it).
+    data = {**native.raw_fields(obj), **obj.__dict__}
     fields = type(obj).model_fields
     out: Dict[str, Dict[str, Any]] = {}
     pending = []

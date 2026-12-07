@@ -10,9 +10,10 @@ import textwrap
 import pytest
 
 from cadbuildr.foundation import show_dag, source_capture
-from cadbuildr.foundation.gen.dag.conversion import SOURCE_NODE_KEYS
+from cadbuildr.foundation.dag_format import SOURCE_NODE_KEYS
 
-MODEL = textwrap.dedent("""\
+MODEL = textwrap.dedent(
+    """\
     from cadbuildr.foundation import Part, Sketch, Square, Extrusion, FloatParameter
 
     width = 12
@@ -38,7 +39,8 @@ MODEL = textwrap.dedent("""\
 
 
     part = Block()
-    """)
+    """
+)
 
 
 # Columns, source text and fieldSrc come from code positions (co_positions),
@@ -203,7 +205,8 @@ def test_capture_off_emits_no_source_keys(project):
 
 @needs_columns
 def test_exec_with_real_filename_and_non_ascii_columns(tmp_path, monkeypatch, capture):
-    source = textwrap.dedent("""\
+    source = textwrap.dedent(
+        """\
         from cadbuildr.foundation import Part, Sketch, Square, Extrusion
 
         class P(Part):
@@ -212,7 +215,8 @@ def test_exec_with_real_filename_and_non_ascii_columns(tmp_path, monkeypatch, ca
                 é = "é"; self.add_operation(Extrusion(sq, 3))
 
         part = P()
-        """)
+        """
+    )
     path = tmp_path / "sub" / "accent.py"
     path.parent.mkdir()
     path.write_text(source, encoding="utf-8")

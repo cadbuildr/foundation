@@ -30,6 +30,8 @@ import math
 from dataclasses import dataclass, field
 from typing import Dict, Mapping, Optional
 
+from .materials import MATERIAL_LIBRARY
+
 
 @dataclass(frozen=True)
 class SheetMetalMaterial:
@@ -199,10 +201,18 @@ _COPPER_GAUGE_TABLE: Dict[int, float] = dict(_ALUMINUM_GAUGE_TABLE)
 # Standard alloy library
 # ---------------------------------------------------------------------------
 
-COLD_ROLLED_STEEL = SheetMetalMaterial(
+
+def _alloy(library_key: str, **fabrication: object) -> SheetMetalMaterial:
+    """An alloy whose density and yield strength are the materials-library record."""
+    p = MATERIAL_LIBRARY[library_key]
+    return SheetMetalMaterial(
+        density=p.density, yield_strength=p.yield_strength / 1e6, **fabrication
+    )
+
+
+COLD_ROLLED_STEEL = _alloy(
+    "dc01",
     name="Cold Rolled Steel (CRS, SAE 1008)",
-    density=7870.0,
-    yield_strength=170.0,
     min_bend_radius_ratio=0.5,
     k_a=0.32,
     k_b=0.55,
@@ -211,10 +221,9 @@ COLD_ROLLED_STEEL = SheetMetalMaterial(
     gauge_table=_STEEL_GAUGE_TABLE,
 )
 
-HOT_ROLLED_STEEL = SheetMetalMaterial(
+HOT_ROLLED_STEEL = _alloy(
+    "a36",
     name="Hot Rolled Steel (HRS, A36)",
-    density=7850.0,
-    yield_strength=250.0,
     min_bend_radius_ratio=1.0,
     k_a=0.32,
     k_b=0.55,
@@ -223,10 +232,9 @@ HOT_ROLLED_STEEL = SheetMetalMaterial(
     gauge_table=_STEEL_GAUGE_TABLE,
 )
 
-GALVANIZED_STEEL = SheetMetalMaterial(
+GALVANIZED_STEEL = _alloy(
+    "galvanized_steel",
     name="Galvanized Steel (G90)",
-    density=7870.0,
-    yield_strength=205.0,
     min_bend_radius_ratio=0.5,
     k_a=0.30,
     k_b=0.55,
@@ -235,10 +243,9 @@ GALVANIZED_STEEL = SheetMetalMaterial(
     gauge_table=_GALV_STEEL_GAUGE_TABLE,
 )
 
-STAINLESS_304 = SheetMetalMaterial(
+STAINLESS_304 = _alloy(
+    "stainless_304",
     name="Stainless 304 (annealed)",
-    density=8000.0,
-    yield_strength=215.0,
     min_bend_radius_ratio=1.0,
     k_a=0.27,
     k_b=0.45,
@@ -247,10 +254,9 @@ STAINLESS_304 = SheetMetalMaterial(
     gauge_table=_STAINLESS_GAUGE_TABLE,
 )
 
-STAINLESS_316 = SheetMetalMaterial(
+STAINLESS_316 = _alloy(
+    "stainless_316",
     name="Stainless 316 (annealed)",
-    density=8000.0,
-    yield_strength=205.0,
     min_bend_radius_ratio=1.0,
     k_a=0.27,
     k_b=0.45,
@@ -259,10 +265,9 @@ STAINLESS_316 = SheetMetalMaterial(
     gauge_table=_STAINLESS_GAUGE_TABLE,
 )
 
-ALUMINUM_5052_H32 = SheetMetalMaterial(
+ALUMINUM_5052_H32 = _alloy(
+    "5052_h32",
     name="Aluminum 5052-H32",
-    density=2680.0,
-    yield_strength=193.0,
     min_bend_radius_ratio=0.5,
     k_a=0.35,
     k_b=0.50,
@@ -271,10 +276,9 @@ ALUMINUM_5052_H32 = SheetMetalMaterial(
     gauge_table=_ALUMINUM_GAUGE_TABLE,
 )
 
-ALUMINUM_6061_T6 = SheetMetalMaterial(
+ALUMINUM_6061_T6 = _alloy(
+    "6061_t6",
     name="Aluminum 6061-T6",
-    density=2700.0,
-    yield_strength=276.0,
     min_bend_radius_ratio=3.0,
     k_a=0.35,
     k_b=0.50,
@@ -283,10 +287,9 @@ ALUMINUM_6061_T6 = SheetMetalMaterial(
     gauge_table=_ALUMINUM_GAUGE_TABLE,
 )
 
-ALUMINUM_3003_H14 = SheetMetalMaterial(
+ALUMINUM_3003_H14 = _alloy(
+    "3003_h14",
     name="Aluminum 3003-H14",
-    density=2730.0,
-    yield_strength=145.0,
     min_bend_radius_ratio=0.5,
     k_a=0.35,
     k_b=0.50,
@@ -295,10 +298,9 @@ ALUMINUM_3003_H14 = SheetMetalMaterial(
     gauge_table=_ALUMINUM_GAUGE_TABLE,
 )
 
-BRASS_260 = SheetMetalMaterial(
+BRASS_260 = _alloy(
+    "brass_c260",
     name="Brass C260 (cartridge brass)",
-    density=8530.0,
-    yield_strength=124.0,
     min_bend_radius_ratio=0.5,
     k_a=0.30,
     k_b=0.50,
@@ -307,10 +309,9 @@ BRASS_260 = SheetMetalMaterial(
     gauge_table=_COPPER_GAUGE_TABLE,
 )
 
-COPPER_C110 = SheetMetalMaterial(
+COPPER_C110 = _alloy(
+    "copper_c110",
     name="Copper C110",
-    density=8960.0,
-    yield_strength=70.0,
     min_bend_radius_ratio=0.5,
     k_a=0.32,
     k_b=0.50,

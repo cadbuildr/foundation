@@ -25,8 +25,8 @@ from cadbuildr.foundation.gen.models import (
 )
 
 
-# Self-contained helpers (a cross-test-module import breaks under Bazel's
-# runfiles sandbox, where tests/unit is not on sys.path).
+# Self-contained helpers: tests/unit is not always on sys.path, so a
+# cross-test-module import could break.
 def _anchor(name, position):
     return Anchor(
         frame=Frame(

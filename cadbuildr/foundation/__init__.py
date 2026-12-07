@@ -24,6 +24,11 @@ from .mixin.import_step_mixin import StepFileError, install_part_from_step
 
 install_part_from_step()
 
+# MeshBody constructors + Part.from_mesh (monkey-patched)
+from .mixin.mesh_body_mixin import MeshFileError, install_part_from_mesh
+
+install_part_from_mesh()
+
 # Export PlaneFactory for backward compatibility
 from .helpers import (
     PlaneFactory,
@@ -119,10 +124,9 @@ from .coms.kernel_api import KernelApiClient, KernelApiError
 
 # Helpful error hints for unknown-symbol imports (PEP 562).
 #
-# Models repeatedly try `from cadbuildr.foundation import show_dag` (22/46
-# of 14B L1 failures on 2026-04-22 run) and similar hallucinated symbols
-# (Rectangle, Point, Helix). The bare `cannot import name X` error gives
-# them no recovery path and they loop. This hook points them at the right
+# Code generators often try `from cadbuildr.foundation import show_dag` and
+# similar symbols that live in submodules (Rectangle, Point, Helix). The bare
+# `cannot import name X` error gives no recovery path. This hook points them at the right
 # submodule or the closest top-level match instead.
 def __getattr__(name: str):
     import difflib

@@ -20,6 +20,10 @@ Every command prints one JSON document on one line; failures are
         ``assembly.connect(...)`` line; ``candidates`` when a side names no interface.
     rules
         The declarative mate-rule table (cadbuildr.mate-rules/1).
+    extract [--project DIR]  (JSON on stdin, see :mod:`.extract`)
+        Save a hand-drawn part as an ``@part`` class of a local library (a new
+        one: pyproject + entry point + git init), add the library to the
+        project (editable, desktop_only) and return the import line + call.
     sources [--project DIR] list [--remote]
     sources [--project DIR] set <name> <json|null> [--no-sync]
         {"version": ">=0.4"} | {"git": URL, "branch"|"rev"|"tag": ...}
@@ -62,6 +66,11 @@ def build_parser() -> argparse.ArgumentParser:
         "connect", help="resolve a mate between two interfaces (JSON on stdin)"
     )
     sub.add_parser("rules", help="print the mate rule table")
+
+    ex = sub.add_parser(
+        "extract", help="save a part's code as a library class (JSON on stdin)"
+    )
+    ex.add_argument("--project")
 
     ins = sub.add_parser("insert", help="import line + call for a library item")
     ins.add_argument("item")
@@ -141,6 +150,15 @@ def main(argv: Optional[List[str]] = None) -> int:
             from .mating import connect_request
 
             _print(connect_request(json.loads(sys.stdin.read() or "{}")))
+        elif args.command == "extract":
+            from .extract import extract
+
+            try:
+                request = json.loads(sys.stdin.read() or "{}")
+            except json.JSONDecodeError as exc:
+                _print({"ok": False, "error": f"invalid JSON on stdin: {exc}"})
+                return 0
+            _print(extract(request, project_dir=args.project))
         elif args.command == "rules":
             from .mating import rules_document
 
@@ -194,7 +212,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                 "ok": False,
                 "error": (
                     f"{exc}"
-                    if exc.__class__.__name__ == "SourceError"
+                    if exc.__class__.__name__ in ("SourceError", "ExtractError")
                     else f"{type(exc).__name__}: {exc}"
                 ),
             }

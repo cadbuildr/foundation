@@ -18,7 +18,11 @@ _RECORDED_REQUEST_IDS: list[str] = []
 def create_dag_message(
     dag: Dict[str, Any], request_id: Optional[str] = None
 ) -> Dict[str, Any]:
-    """Create a typed DAG message for the broker."""
+    """Create a typed DAG message for the broker.
+
+    ``"@buildr/dag"`` is the message type the broker and the CADbuildr viewer
+    expect on the wire: a protocol name, kept as is for compatibility.
+    """
     return {"type": "@buildr/dag", "dag": dag, "request_id": request_id}
 
 

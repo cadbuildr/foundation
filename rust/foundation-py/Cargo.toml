@@ -1,0 +1,25 @@
+[package]
+name = "foundation-py"
+version = "0.3.0"
+edition = "2021"
+rust-version = "1.75"
+license = "MIT"
+publish = false
+authors = ["CADbuildr"]
+description = "Python binding of foundation-core: converts Foundation pydantic models to the DAG in Rust."
+
+# Own workspace root: this crate builds on its own.
+[workspace]
+
+[lib]
+name = "cadbuildr_foundation_core"
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+foundation-core = { path = "../foundation-core", features = ["pyobj"] }
+pyo3 = { version = "0.23", features = ["extension-module", "abi3-py39"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 4

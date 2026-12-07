@@ -260,7 +260,7 @@ def _val(x: Any) -> float:
 
 
 def _expand(node: Any) -> Any:
-    from .gen.runtime import Expandable
+    from .runtime import Expandable
 
     for _ in range(100):
         if not isinstance(node, Expandable):
@@ -552,6 +552,10 @@ def _solid_boxes(op: Any, part_frame: Any) -> Optional[list[OBB]]:
     if name == "ImportStep":
         # Only the kernel reads STEP geometry; set extents by hand if needed.
         raise _Unknown(f"ImportStep {op.filename.value!r} (use set_extents)")
+    if name in ("MeshBody", "GenerativeResult"):
+        # Vertices are in part coordinates: their bounds are exact.
+        lo, hi = (op.mesh if name == "GenerativeResult" else op).bounds()
+        return [OBB((lo + hi) / 2.0, np.eye(3), (hi - lo) / 2.0)]
     if name == "Loft":
         return _loft_boxes(op, part_frame)
     if name in ("Fillet", "Chamfer", "FullRound", "Split"):

@@ -21,40 +21,13 @@ from .gen.models import (
     Material,
     MaterialOptions,
 )
-from .gen.runtime import run_method
+from .runtime import run_method
 from .draw import Draw
 from .constants import ColorSpec, resolve_color
 
 
-def _enable_auto_init(base_cls: type) -> None:
-    """Ensure subclasses run BaseModel __init__ even if super().__init__ isn't called."""
-
-    def _auto_init_subclass(cls, **kwargs):
-        super(base_cls, cls).__init_subclass__(**kwargs)
-        if cls is base_cls:
-            return
-
-        original_init = cls.__dict__.get("__init__")
-        if original_init is None:
-            return
-        if getattr(original_init, "__foundation_auto_init__", False):
-            return
-
-        def wrapped_init(self, *args, **kwargs):
-            # Initialize Pydantic fields with defaults (empty dict triggers default_factory)
-            base_cls.__init__(self, **{})
-            original_init(self, *args, **kwargs)
-
-        wrapped_init.__foundation_auto_init__ = True  # type: ignore[attr-defined]
-        # The user's own __init__ (its signature = the class's inputs).
-        wrapped_init.__foundation_original_init__ = original_init  # type: ignore[attr-defined]
-        cls.__init__ = wrapped_init  # type: ignore[assignment]
-
-    base_cls.__init_subclass__ = classmethod(_auto_init_subclass)  # type: ignore[assignment]
-
-
-_enable_auto_init(Part)
-_enable_auto_init(Assembly)
+# A subclass whose __init__ never calls super().__init__() still gets the
+# schema defaults: the Rust core gives every node its defaults on first access.
 
 
 class PlaneChildrenCompat:

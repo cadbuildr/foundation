@@ -55,7 +55,7 @@ def test_bspline_explicit_degree_is_preserved():
 
 @pytest.mark.parametrize("curve_cls", [Bezier, BSpline])
 def test_curve_in_custom_closed_shape_serializes(curve_cls):
-    """Regression #1251: a Bezier/BSpline edge must not make show_dag cycle."""
+    """Regression: a Bezier/BSpline edge must not make show_dag cycle."""
     from cadbuildr.foundation import CustomClosedShape, Extrusion, Line
     from cadbuildr.foundation.dag_utils import show_dag
 

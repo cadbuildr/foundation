@@ -1,4 +1,4 @@
-"""Tests for Sweep / MultiSectionSweep DAG serialization (regression for issues #638, #652)."""
+"""Tests for Sweep / MultiSectionSweep DAG serialization (regression tests)."""
 
 import pytest
 from cadbuildr.foundation import (
@@ -39,10 +39,10 @@ def test_sweep_with_hexagon_profile():
 
 
 def test_multi_section_sweep_with_mixed_profiles():
-    """Regression test: multi-section sweep with Circle/Hexagon profiles (issue #652).
+    """Regression test: multi-section sweep with Circle/Hexagon profiles.
 
-    Hexagon was missing from the explicit skip-list in foundation_hooks 0.2.7, causing
-    a circular-reference error when pydantic_to_dag traversed Hexagon.sketch → Sketch.elements
+    Hexagon was once missing from an explicit skip-list, causing a
+    circular-reference error when the DAG traversal walked Hexagon.sketch → Sketch.elements
     → Hexagon (already in processing set). The isinstance(obj, SketchElementMixin) check
     covers all profile types regardless of which explicit names were listed.
     """

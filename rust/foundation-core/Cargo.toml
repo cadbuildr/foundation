@@ -1,0 +1,32 @@
+[package]
+name = "foundation-core"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+license = "MIT"
+publish = false
+authors = ["CADbuildr"]
+description = "Foundation node runtime: node graph, derived fields, expansion and the DAG converter (content hashes byte-identical to the Python runtime)."
+
+# Own workspace root: this crate builds on its own.
+[workspace]
+
+[lib]
+name = "foundation_core"
+path = "src/lib.rs"
+
+[dependencies]
+sha2 = "0.10"
+
+[dev-dependencies]
+# tests/ckey_vectors.rs reads the vectors shared with the TypeScript implementation
+serde_json = "1"
+
+[features]
+# Nodes, lists and opaque values are objects of the embedding host (Python):
+# Rust holds strong references through `handle::Hooks`, so the host garbage
+# collector sees every edge. Enabled by `rust/foundation-py`.
+pyobj = []
+
+[profile.release]
+debug = "line-tables-only"

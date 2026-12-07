@@ -1,4 +1,4 @@
-"""FillSurface / BoundarySurface / OffsetSurface / ExtendSurface (#1207): the
+"""FillSurface / BoundarySurface / OffsetSurface / ExtendSurface: the
 DAG carries the inputs, defaults are named, and the new sheets compose with
 Thicken / Stitch."""
 

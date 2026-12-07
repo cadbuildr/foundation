@@ -17,6 +17,7 @@ from cadbuildr.foundation import (
     Point,
     Rectangle,
     Sketch,
+    TappedHole,
     make_anchor,
 )
 from cadbuildr.foundation.dag_utils import show_dag
@@ -141,10 +142,48 @@ def test_part_without_interfaces_serializes_without_the_field():
     assert "interfaces" not in root["params"] and "interfaces" not in root["deps"]
 
 
-def test_fastener_hole_needs_an_anchor():
+def test_fastener_hole_at_a_sketch_point_binds_on_add_operation():
+    """What the viewer writes: the ScrewHole sits at the hole mouth, +Z out of
+    the material (the hole cuts along the sketch plane's +Z)."""
     p = Part()
-    with pytest.raises(TypeError, match="anchor"):
-        Hole(Point(Sketch(p.xy()), 0, 0), 2.0, 5.0, fastener="M4")
+    p.add_operation(
+        Extrusion(
+            Rectangle.from_center_and_sides(Point(Sketch(p.xy()), 0, 0), 60, 40), 10
+        )
+    )
+    hole = Hole(Point(Sketch(p.xy()), 10, 5), 2.75, 10, fastener="M5", group="hole_1")
+    assert p.interfaces == []
+    p.add_operation(hole)
+    (iface,) = p.interfaces
+    assert iface.anchor.name.value == "hole_1"
+    assert iface.type.value == "ScrewHole"
+    assert json.loads(iface.params.value) == {"size": "M5", "depth": 10}
+    assert iface.group.value == "hole_1"
+    frame = iface.anchor.frame
+    assert frame.position == pytest.approx([10.0, 5.0, 0.0])
+    assert frame.quaternion == pytest.approx([0.0, 1.0, 0.0, 0.0], abs=1e-12)
+    # A second hole of the same group gets the next free anchor name.
+    p.add_operations(
+        [Hole(Point(Sketch(p.xz()), 0, 5), 2.0, 5, fastener="M4", group="hole_1")]
+    )
+    assert [i.anchor.name.value for i in p.interfaces] == ["hole_1", "hole_1_2"]
+
+
+def test_tapped_hole_at_a_sketch_point_binds_a_threaded_screw_hole():
+    """fastener=True on a TappedHole at a sketch point: size from thread_size,
+    thread=True, bound on add_operation like any point hole."""
+    p = Part()
+    p.add_operation(
+        Extrusion(
+            Rectangle.from_center_and_sides(Point(Sketch(p.xy()), 0, 0), 60, 40), 10
+        )
+    )
+    p.add_operation(
+        TappedHole(Point(Sketch(p.xy()), 10, 5), thread_size=5, depth=8, fastener=True)
+    )
+    (iface,) = p.interfaces
+    assert iface.anchor.name.value == "hole"
+    assert json.loads(iface.params.value) == {"size": "M5", "depth": 8, "thread": True}
 
 
 def test_features_create_geometry_and_interfaces():

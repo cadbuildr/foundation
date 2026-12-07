@@ -10,12 +10,16 @@ interface(s) a mate needs, so the result is immediately connectable::
     ShaftFeature(self, d=8, length=100)                           # Shaft + 2 x ShaftEnd
 
 ``Hole`` / ``CounterBoreHole`` / ``CounterSinkHole`` / ``ClearanceHole`` /
-``TappedHole`` take ``fastener="M5"`` (with an anchor) to bind a ``ScrewHole``
-the same way (``group=`` too); ``fastener=True`` takes the size from the
-wizard's ``size`` / ``thread_size``. A ``TappedHole`` binds a threaded
-``ScrewHole(thread=True)``: a screw driven into it needs no grip length::
+``TappedHole`` take ``fastener="M5"`` to bind a ``ScrewHole`` the same way
+(``group=`` too); ``fastener=True`` takes the size from the wizard's ``size`` /
+``thread_size``. A ``TappedHole`` binds a threaded ``ScrewHole(thread=True)``:
+a screw driven into it needs no grip length. With an anchor, the ``ScrewHole``
+sits on it; with a sketch point (what the viewer writes), on a new anchor at
+the hole mouth when the hole is added to its part (``free_anchor_name(part,
+group or "hole")``, +Z out of the material)::
 
     TappedHole(anchor=a, thread_size=5, depth=10, fastener=True)  # ScrewHole M5, thread
+    part.add_operation(Hole(Point(Sketch(part.xy()), 10, 0), 2.75, 5, fastener="M5", group="hole_1"))
 """
 
 from __future__ import annotations
@@ -29,7 +33,15 @@ from ..helpers import anchor_plane, make_anchor
 from ..math_utils import axis_angle_to_quaternion, compose_tf
 from . import types as T
 
-__all__ = ["BEARINGS", "NEMA", "BearingPocket", "NemaMount", "RodHole", "ShaftFeature"]
+__all__ = [
+    "BEARINGS",
+    "NEMA",
+    "BearingPocket",
+    "NemaMount",
+    "RodHole",
+    "ShaftFeature",
+    "free_anchor_name",
+]
 
 # ISO 15 deep groove bearings: bore d, outer D, width B.
 BEARINGS: Dict[str, Dict[str, float]] = {
@@ -240,6 +252,42 @@ class ShaftFeature(_Feature):
             self.interfaces.append(part.add_interface(T.ShaftEnd(d=d), anchors[n]))
 
 
+_PENDING_FASTENER_ATTR = "_pending_fastener"
+
+
+def free_anchor_name(owner: Any, base: str) -> str:
+    """``base`` when ``owner`` has no anchor of that name, else ``base_2``,
+    ``base_3``... (the viewer names fastener-hole anchors the same way)."""
+    taken = {a.name.value for a in owner.anchors}
+    if base not in taken:
+        return base
+    k = 2
+    while f"{base}_{k}" in taken:
+        k += 1
+    return f"{base}_{k}"
+
+
+def _bind_point_fastener(owner: Any, hole: Any) -> None:
+    """A ``fastener=`` hole drilled at a sketch point, added to ``owner``: its
+    ``ScrewHole`` sits on a new anchor at the hole mouth (the point on the
+    sketch plane), +Z out of the material (the hole is cut along the plane's
+    +Z, so the anchor is the plane frame flipped 180 deg about X)."""
+    pending = hole.__dict__.get(_PENDING_FASTENER_ATTR)
+    if pending is None:
+        return
+    object.__setattr__(hole, _PENDING_FASTENER_ATTR, None)
+    size, group, depth, thread = pending
+    point = hole.point
+    plane = point.sketch.plane
+    t, q = tf_in_component(plane.frame, owner)
+    t, q = compose_tf(t, q, [float(point.x.value), float(point.y.value), 0.0], _FLIP_X)
+    name = free_anchor_name(owner, group or "hole")
+    anchor = owner.add_anchor(make_anchor(name, t, q))
+    owner.add_interface(
+        T.ScrewHole(size=size, depth=depth, thread=thread), anchor, group=group
+    )
+
+
 def _install_fastener_holes() -> None:
     from ..gen.models import (
         Anchor,
@@ -247,6 +295,7 @@ def _install_fastener_holes() -> None:
         CounterBoreHole,
         CounterSinkHole,
         Hole,
+        Part,
         TappedHole,
     )
 
@@ -281,21 +330,51 @@ def _install_fastener_holes() -> None:
             __original(self, *args, **kwargs)
             if fastener is None or fastener is False:
                 return
-            if anchor is None:
-                raise TypeError(
-                    f"{type(self).__name__}(fastener=...) needs the hole's anchor "
-                    "(anchor=part.add_anchor(...)): the ScrewHole interface sits on it"
-                )
             depth = _value(self, "depth")
+            size = _size(self, fastener)
+            thread = True if __tapped else None
+            if anchor is None:
+                # A sketch point: the ScrewHole is bound when the hole is added
+                # to its part (part.add_operation), on an anchor at the point.
+                if getattr(getattr(self, "point", None), "sketch", None) is None:
+                    raise TypeError(
+                        f"{type(self).__name__}(fastener=...) needs the hole's anchor "
+                        "(anchor=part.add_anchor(...)) or a sketch point: the "
+                        "ScrewHole interface sits on it"
+                    )
+                object.__setattr__(
+                    self, _PENDING_FASTENER_ATTR, (size, group, depth, thread)
+                )
+                return
             spec = T.ScrewHole(
-                size=_size(self, fastener),
+                size=size,
                 depth=depth,
-                thread=True if __tapped else None,
+                thread=thread,
             )
             _anchor_owner(anchor).add_interface(spec, anchor, group=group)
 
         __init__.__doc__ = original.__doc__
         setattr(cls, "__init__", __init__)
+
+    # Sketch-point fastener holes bind their ScrewHole when added to the part.
+    add_operation = Part.add_operation
+    add_operations = Part.add_operations
+
+    def _add_operation(self: Any, operation: Any) -> Any:
+        out = add_operation(self, operation)
+        _bind_point_fastener(self, operation)
+        return out
+
+    def _add_operations(self: Any, operations: Any) -> Any:
+        out = add_operations(self, operations)
+        for op in list(operations or []):
+            _bind_point_fastener(self, op)
+        return out
+
+    _add_operation.__doc__ = add_operation.__doc__
+    _add_operations.__doc__ = add_operations.__doc__
+    setattr(Part, "add_operation", _add_operation)
+    setattr(Part, "add_operations", _add_operations)
 
 
 _install_fastener_holes()

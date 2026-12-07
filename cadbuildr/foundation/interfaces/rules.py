@@ -363,6 +363,12 @@ def export_rules() -> Dict[str, Any]:
             "axisymmetric": bool(cls.AXISYMMETRIC),
             "reversible": bool(cls.REVERSIBLE),
             "doc": ((cls.__doc__ or "").strip().splitlines() or [""])[0],
+            # Where the type is imported from (the viewer's code sync writes it).
+            "module": (
+                "cadbuildr.foundation.interfaces"
+                if cls.__module__.startswith("cadbuildr.foundation.interfaces")
+                else cls.__module__
+            ),
         }
         if int(cls.CLOCK_SYMMETRY) > 1:  # only when set: older tables read the same
             types[tname]["clockSymmetry"] = int(cls.CLOCK_SYMMETRY)

@@ -1,4 +1,4 @@
-"""Passing a Plane where a Sketch is expected names the fix (issue #1090)."""
+"""Passing a Plane where a Sketch is expected names the fix."""
 
 import pytest
 

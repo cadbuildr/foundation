@@ -3,56 +3,12 @@
 import re
 from typing import Sequence, Union
 
-# Color mapping from old foundation
+import cadbuildr_foundation_core as _native
+
+# Named colors. The table lives in the Rust core (`externs/ops.rs`) so every
+# binding resolves the same names; this dict may be extended at runtime.
 DEFAULT_COLORS: dict[str, list[float]] = {
-    "red": [1, 0, 0],
-    "green": [0, 1, 0],
-    "blue": [0, 0, 1],
-    "yellow": [1, 1, 0],
-    "cyan": [0, 1, 1],
-    "magenta": [1, 0, 1],
-    "black": [0, 0, 0],
-    "white": [1, 1, 1],
-    "grey": [0.5, 0.5, 0.5],
-    "orange": [1, 0.5, 0],
-    "purple": [0.5, 0, 0.5],
-    "brown": [0.5, 0.25, 0],
-    "pink": [1, 0.75, 0.8],
-    "light_blue": [0.68, 0.85, 0.9],
-    "light_green": [0.56, 0.93, 0.56],
-    "dark_green": [0, 0.39, 0],
-    "dark_grey": [0.25, 0.25, 0.25],
-    "light_grey": [0.75, 0.75, 0.75],
-    "dark_red": [0.5, 0, 0],
-    "dark_blue": [0, 0, 0.5],
-    "dark_yellow": [0.5, 0.5, 0],
-    "dark_cyan": [0, 0.5, 0.5],
-    "dark_magenta": [0.5, 0, 0.5],
-    "dark_orange": [1, 0.5, 0],
-    "dark_purple": [0.5, 0, 0.5],
-    "dark_brown": [0.25, 0.12, 0],
-    "dark_pink": [1, 0.75, 0.8],
-    "beige": [0.96, 0.96, 0.86],
-    "plywood": [0.73, 0.54, 0.38],
-    # LEGO-inspired palette names (approximate sRGB in [0,1])
-    "bright_red": [0.79, 0.10, 0.13],
-    "bright_orange": [0.91, 0.39, 0.12],
-    "bright_yellow": [0.98, 0.82, 0.07],
-    "bright_green": [0.29, 0.62, 0.29],
-    "bright_blue": [0.00, 0.34, 0.65],
-    "medium_azure": [0.31, 0.76, 0.93],
-    "lavender": [0.67, 0.54, 0.73],
-    "coral": [1.00, 0.49, 0.47],
-    "light_bluish_gray": [0.63, 0.66, 0.67],
-    "dark_bluish_gray": [0.42, 0.45, 0.48],
-    "tan": [0.84, 0.77, 0.60],
-    "dark_tan": [0.67, 0.57, 0.42],
-    "reddish_brown": [0.41, 0.24, 0.17],
-    "nougat": [0.80, 0.56, 0.41],
-    "lime": [0.73, 0.91, 0.27],
-    "sand_green": [0.63, 0.75, 0.67],
-    "dark_turquoise": [0.00, 0.56, 0.61],
-    "olive_green": [0.43, 0.48, 0.26],
+    name: list(rgb) for name, rgb in _native.default_colors()
 }
 
 # A color spec is either a name / hex string, or an (r, g, b) sequence.

@@ -1,4 +1,4 @@
-"""PartingLineDraft and VertexChamfer / Part.chamfer_vertices (#1206)."""
+"""PartingLineDraft and VertexChamfer / Part.chamfer_vertices."""
 
 import pytest
 

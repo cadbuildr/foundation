@@ -1,6 +1,6 @@
 """Canonical JSON serializer for cross-language hash parity.
 
-The TS-side serializer in `tsjs/packages/dag/dag-utils/src/canonicalJson.ts` is
+The TypeScript serializer (`canonicalJson.ts`, in the CADbuildr viewer) is
 required to produce byte-identical output for the value subset we use in DAG
 hashing. This module is the Python reference implementation; the fixture tests
 in `tests/unit/test_canonical_json.py` run on both sides against the same JSON

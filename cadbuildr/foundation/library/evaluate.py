@@ -6,7 +6,14 @@ import importlib
 import traceback
 from typing import Any, Dict, List, Optional
 
-from .registry import LibraryItem, call_configurable, discover, find_item, item_for
+from .registry import (
+    _NAMESPACES,
+    LibraryItem,
+    call_configurable,
+    discover,
+    find_item,
+    item_for,
+)
 
 __all__ = ["evaluate", "resolve_item"]
 
@@ -20,7 +27,7 @@ def _candidate_roots(library_id: str) -> List[str]:
         if info["id"] == library_id
     ]
     name = library_id.replace("-", "_")
-    roots += [f"cadbuildr.{name}", name]
+    roots += [f"{ns}.{name}" for ns in _NAMESPACES] + [name]
     return list(dict.fromkeys(roots))
 
 

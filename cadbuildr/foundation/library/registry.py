@@ -55,13 +55,17 @@ _REGISTRY: Dict[tuple, "LibraryItem"] = {}
 # Library roots and ids
 # --------------------------------------------------------------------------- #
 
-# Namespace packages whose sub-packages are each a library (cadbuildr.stdlib).
-_NAMESPACES = ("cadbuildr",)
+# Namespace packages whose sub-packages are each a library
+# (cadbuildr.stdlib, cadbuildr_projects.sesame_robot).
+_NAMESPACES = ("cadbuildr", "cadbuildr_projects")
 
 
 def library_root_of(module: str) -> str:
     """The import root of the library a module belongs to:
     ``cadbuildr.stdlib.bearings.x`` -> ``cadbuildr.stdlib``; ``my_parts.a`` -> ``my_parts``.
+
+    The longest ``cadbuildr.libraries`` entry point covering the module wins;
+    without one, the deepest loaded package that declares ``LIBRARY_ID``.
     """
     try:
         from .sources import library_entry_points
@@ -75,7 +79,13 @@ def library_root_of(module: str) -> str:
             return max(matches, key=len)
     except Exception:  # pragma: no cover
         pass
+    # No entry point (source tree, web archive): the deepest loaded package that
+    # declares LIBRARY_ID (``cadbuildr.lab.labware``), else the namespace rule.
     parts = (module or "").split(".")
+    for i in range(len(parts), 0, -1):
+        root = ".".join(parts[:i])
+        if getattr(sys.modules.get(root), "LIBRARY_ID", None):
+            return root
     if len(parts) >= 2 and parts[0] in _NAMESPACES:
         return ".".join(parts[:2])
     return parts[0]
@@ -478,7 +488,7 @@ def _original_init(cls: type) -> Any:
     init = cls.__dict__.get("__init__")
     if init is None:
         init = cls.__init__
-    # Foundation's auto-init wrapper keeps the user's __init__ here.
+    # Wrappers (library stamping) keep the user's __init__ here.
     return getattr(init, "__foundation_original_init__", init)
 
 
