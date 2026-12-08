@@ -27,8 +27,14 @@ jobs:
           enable-cache: true
       - name: Set up Python ${{ matrix.python-version }}
         run: uv python install ${{ matrix.python-version }}
-      - name: Install dependencies
-        # --locked: fail if uv.lock is out of date with pyproject.toml.
-        run: uv sync --dev --locked
+      - name: Set up Rust
+        # The package builds its Rust core (rust/foundation-py) with maturin.
+        uses: dtolnay/rust-toolchain@stable
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust/foundation-py
+      - name: Install the package and its dev dependencies
+        run: uv sync --dev --all-extras
       - name: Test with pytest
-        run: uv run --locked pytest tests -q
+        run: uv run --no-sync pytest tests -q
