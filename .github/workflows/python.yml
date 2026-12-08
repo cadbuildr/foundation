@@ -36,5 +36,9 @@ jobs:
           workspaces: rust/foundation-py
       - name: Install the package and its dev dependencies
         run: uv sync --dev --all-extras
+      - name: Cache hatchling for the offline library tests
+        # tests/unit/test_library_sources.py builds sample libraries with
+        # hatchling while UV_OFFLINE=1, so it must already be in uv's cache.
+        run: uv pip install hatchling
       - name: Test with pytest
         run: uv run --no-sync pytest tests -q
