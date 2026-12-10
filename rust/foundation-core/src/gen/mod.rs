@@ -73,152 +73,154 @@ pub mod ty {
     pub const Extrusion: TypeId = 56;
     pub const FaceFinder: TypeId = 57;
     pub const FeatureCapRef: TypeId = 58;
-    pub const FillSurface: TypeId = 59;
-    pub const Fillet: TypeId = 60;
-    pub const FilletPolyline: TypeId = 61;
-    pub const FilletRadiusPoint: TypeId = 62;
-    pub const Fix: TypeId = 63;
-    pub const FixedTranslationConstraint: TypeId = 64;
-    pub const FloatParameter: TypeId = 65;
-    pub const Frame: TypeId = 66;
-    pub const FullRound: TypeId = 67;
-    pub const GearRelation: TypeId = 68;
-    pub const GenerativeResult: TypeId = 69;
-    pub const Helix2D: TypeId = 70;
-    pub const Helix3D: TypeId = 71;
-    pub const Hexagon: TypeId = 72;
-    pub const Hole: TypeId = 73;
-    pub const Horizontal: TypeId = 74;
-    pub const HorizontalDistance: TypeId = 75;
-    pub const ImportStep: TypeId = 76;
-    pub const InBoxFinderRule: TypeId = 77;
-    pub const InDirectionFinderRule: TypeId = 78;
-    pub const InPlaneFinderRule: TypeId = 79;
-    pub const IntParameter: TypeId = 80;
-    pub const Interface: TypeId = 81;
-    pub const InterfaceGridSpec: TypeId = 82;
-    pub const IntersectionCurve: TypeId = 83;
-    pub const IsCircleRule: TypeId = 84;
-    pub const IsoparametricCurve: TypeId = 85;
-    pub const JernArc: TypeId = 86;
-    pub const JointLimits: TypeId = 87;
-    pub const KeepBodies: TypeId = 88;
-    pub const Lathe: TypeId = 89;
-    pub const LengthRangeRule: TypeId = 90;
-    pub const LibraryRef: TypeId = 91;
-    pub const Line: TypeId = 92;
-    pub const LinearPattern: TypeId = 93;
-    pub const LinearRelation: TypeId = 94;
-    pub const Loft: TypeId = 95;
-    pub const Material: TypeId = 96;
-    pub const MaterialOptions: TypeId = 97;
-    pub const MeshBody: TypeId = 98;
-    pub const Mirror: TypeId = 99;
-    pub const MoveBody: TypeId = 100;
-    pub const MoveFace: TypeId = 101;
-    pub const MultiSectionSweep: TypeId = 102;
-    pub const OfTypeRule: TypeId = 103;
-    pub const Offset2D: TypeId = 104;
-    pub const OffsetFace: TypeId = 105;
-    pub const OffsetSurface: TypeId = 106;
-    pub const OnFaceRule: TypeId = 107;
-    pub const Parallel: TypeId = 108;
-    pub const ParallelToAxisRule: TypeId = 109;
-    pub const Part: TypeId = 110;
-    pub const PartModifier: TypeId = 111;
-    pub const PartRoot: TypeId = 112;
-    pub const PartingLineDraft: TypeId = 113;
-    pub const Perpendicular: TypeId = 114;
-    pub const PinSlotJoint: TypeId = 115;
-    pub const PlanarJoint: TypeId = 116;
-    pub const PlanarSurface: TypeId = 117;
-    pub const Plane: TypeId = 118;
-    pub const Point: TypeId = 119;
-    pub const Point3D: TypeId = 120;
-    pub const PointOnLine: TypeId = 121;
-    pub const PolarPattern: TypeId = 122;
-    pub const Polygon: TypeId = 123;
-    pub const Polyline: TypeId = 124;
-    pub const Project: TypeId = 125;
-    pub const ProjectedCurve: TypeId = 126;
-    pub const ProjectedEdges: TypeId = 127;
-    pub const RackPinionRelation: TypeId = 128;
-    pub const Radius: TypeId = 129;
-    pub const RadiusArc: TypeId = 130;
-    pub const RadiusRangeRule: TypeId = 131;
-    pub const Rectangle: TypeId = 132;
-    pub const RectangleFrom2Points: TypeId = 133;
-    pub const RectangleFromCenterAndSides: TypeId = 134;
-    pub const RectangleRounded: TypeId = 135;
-    pub const RegularPolygon: TypeId = 136;
-    pub const RevoluteJoint: TypeId = 137;
-    pub const RevolvedSurface: TypeId = 138;
-    pub const Rib: TypeId = 139;
-    pub const RigidJoint: TypeId = 140;
-    pub const Rip: TypeId = 141;
-    pub const RuledSurface: TypeId = 142;
-    pub const SVGShape: TypeId = 143;
-    pub const SagittaArc: TypeId = 144;
-    pub const Scale: TypeId = 145;
-    pub const ScrewJoint: TypeId = 146;
-    pub const ScrewRelation: TypeId = 147;
-    pub const Section: TypeId = 148;
-    pub const SheetMetalBaseFlange: TypeId = 149;
-    pub const SheetMetalBead: TypeId = 150;
-    pub const SheetMetalBody: TypeId = 151;
-    pub const SheetMetalClosedCorner: TypeId = 152;
-    pub const SheetMetalContourFlange: TypeId = 153;
-    pub const SheetMetalCornerBreak: TypeId = 154;
-    pub const SheetMetalCornerRelief: TypeId = 155;
-    pub const SheetMetalCut: TypeId = 156;
-    pub const SheetMetalDimple: TypeId = 157;
-    pub const SheetMetalEdgeFlange: TypeId = 158;
-    pub const SheetMetalExtrudedHole: TypeId = 159;
-    pub const SheetMetalFold: TypeId = 160;
-    pub const SheetMetalFormTool: TypeId = 161;
-    pub const SheetMetalFromSolid: TypeId = 162;
-    pub const SheetMetalHem: TypeId = 163;
-    pub const SheetMetalJog: TypeId = 164;
-    pub const SheetMetalLoftedBend: TypeId = 165;
-    pub const SheetMetalMiterFlange: TypeId = 166;
-    pub const SheetMetalSketchedBend: TypeId = 167;
-    pub const SheetMetalTab: TypeId = 168;
-    pub const SheetMetalToSolid: TypeId = 169;
-    pub const Shell: TypeId = 170;
-    pub const Sketch: TypeId = 171;
-    pub const SliderJoint: TypeId = 172;
-    pub const SlotCenterPoint: TypeId = 173;
-    pub const SlotCenterToCenter: TypeId = 174;
-    pub const SlotOverall: TypeId = 175;
-    pub const SortByRule: TypeId = 176;
-    pub const Sphere: TypeId = 177;
-    pub const Spline: TypeId = 178;
-    pub const Spline3D: TypeId = 179;
-    pub const Split: TypeId = 180;
-    pub const Square: TypeId = 181;
-    pub const SquareFromCenterAndSide: TypeId = 182;
-    pub const Stitch: TypeId = 183;
-    pub const StringParameter: TypeId = 184;
-    pub const SurfaceLoft: TypeId = 185;
-    pub const Sweep: TypeId = 186;
-    pub const Tangent: TypeId = 187;
-    pub const TangentArc: TypeId = 188;
-    pub const TappedHole: TypeId = 189;
-    pub const Text: TypeId = 190;
-    pub const TextOnPath: TypeId = 191;
-    pub const Thicken: TypeId = 192;
-    pub const Thread: TypeId = 193;
-    pub const ThreePointArc: TypeId = 194;
-    pub const Torus: TypeId = 195;
-    pub const Trace: TypeId = 196;
-    pub const Trapezoid: TypeId = 197;
-    pub const Triangle: TypeId = 198;
-    pub const Unfold: TypeId = 199;
-    pub const VertexChamfer: TypeId = 200;
-    pub const Vertical: TypeId = 201;
-    pub const VerticalDistance: TypeId = 202;
-    pub const Wedge: TypeId = 203;
-    pub const Wrap: TypeId = 204;
+    pub const FeatureFacesRef: TypeId = 59;
+    pub const FeatureSideRef: TypeId = 60;
+    pub const FillSurface: TypeId = 61;
+    pub const Fillet: TypeId = 62;
+    pub const FilletPolyline: TypeId = 63;
+    pub const FilletRadiusPoint: TypeId = 64;
+    pub const Fix: TypeId = 65;
+    pub const FixedTranslationConstraint: TypeId = 66;
+    pub const FloatParameter: TypeId = 67;
+    pub const Frame: TypeId = 68;
+    pub const FullRound: TypeId = 69;
+    pub const GearRelation: TypeId = 70;
+    pub const GenerativeResult: TypeId = 71;
+    pub const Helix2D: TypeId = 72;
+    pub const Helix3D: TypeId = 73;
+    pub const Hexagon: TypeId = 74;
+    pub const Hole: TypeId = 75;
+    pub const Horizontal: TypeId = 76;
+    pub const HorizontalDistance: TypeId = 77;
+    pub const ImportStep: TypeId = 78;
+    pub const InBoxFinderRule: TypeId = 79;
+    pub const InDirectionFinderRule: TypeId = 80;
+    pub const InPlaneFinderRule: TypeId = 81;
+    pub const IntParameter: TypeId = 82;
+    pub const Interface: TypeId = 83;
+    pub const InterfaceGridSpec: TypeId = 84;
+    pub const IntersectionCurve: TypeId = 85;
+    pub const IsCircleRule: TypeId = 86;
+    pub const IsoparametricCurve: TypeId = 87;
+    pub const JernArc: TypeId = 88;
+    pub const JointLimits: TypeId = 89;
+    pub const KeepBodies: TypeId = 90;
+    pub const Lathe: TypeId = 91;
+    pub const LengthRangeRule: TypeId = 92;
+    pub const LibraryRef: TypeId = 93;
+    pub const Line: TypeId = 94;
+    pub const LinearPattern: TypeId = 95;
+    pub const LinearRelation: TypeId = 96;
+    pub const Loft: TypeId = 97;
+    pub const Material: TypeId = 98;
+    pub const MaterialOptions: TypeId = 99;
+    pub const MeshBody: TypeId = 100;
+    pub const Mirror: TypeId = 101;
+    pub const MoveBody: TypeId = 102;
+    pub const MoveFace: TypeId = 103;
+    pub const MultiSectionSweep: TypeId = 104;
+    pub const OfTypeRule: TypeId = 105;
+    pub const Offset2D: TypeId = 106;
+    pub const OffsetFace: TypeId = 107;
+    pub const OffsetSurface: TypeId = 108;
+    pub const OnFaceRule: TypeId = 109;
+    pub const Parallel: TypeId = 110;
+    pub const ParallelToAxisRule: TypeId = 111;
+    pub const Part: TypeId = 112;
+    pub const PartModifier: TypeId = 113;
+    pub const PartRoot: TypeId = 114;
+    pub const PartingLineDraft: TypeId = 115;
+    pub const Perpendicular: TypeId = 116;
+    pub const PinSlotJoint: TypeId = 117;
+    pub const PlanarJoint: TypeId = 118;
+    pub const PlanarSurface: TypeId = 119;
+    pub const Plane: TypeId = 120;
+    pub const Point: TypeId = 121;
+    pub const Point3D: TypeId = 122;
+    pub const PointOnLine: TypeId = 123;
+    pub const PolarPattern: TypeId = 124;
+    pub const Polygon: TypeId = 125;
+    pub const Polyline: TypeId = 126;
+    pub const Project: TypeId = 127;
+    pub const ProjectedCurve: TypeId = 128;
+    pub const ProjectedEdges: TypeId = 129;
+    pub const RackPinionRelation: TypeId = 130;
+    pub const Radius: TypeId = 131;
+    pub const RadiusArc: TypeId = 132;
+    pub const RadiusRangeRule: TypeId = 133;
+    pub const Rectangle: TypeId = 134;
+    pub const RectangleFrom2Points: TypeId = 135;
+    pub const RectangleFromCenterAndSides: TypeId = 136;
+    pub const RectangleRounded: TypeId = 137;
+    pub const RegularPolygon: TypeId = 138;
+    pub const RevoluteJoint: TypeId = 139;
+    pub const RevolvedSurface: TypeId = 140;
+    pub const Rib: TypeId = 141;
+    pub const RigidJoint: TypeId = 142;
+    pub const Rip: TypeId = 143;
+    pub const RuledSurface: TypeId = 144;
+    pub const SVGShape: TypeId = 145;
+    pub const SagittaArc: TypeId = 146;
+    pub const Scale: TypeId = 147;
+    pub const ScrewJoint: TypeId = 148;
+    pub const ScrewRelation: TypeId = 149;
+    pub const Section: TypeId = 150;
+    pub const SheetMetalBaseFlange: TypeId = 151;
+    pub const SheetMetalBead: TypeId = 152;
+    pub const SheetMetalBody: TypeId = 153;
+    pub const SheetMetalClosedCorner: TypeId = 154;
+    pub const SheetMetalContourFlange: TypeId = 155;
+    pub const SheetMetalCornerBreak: TypeId = 156;
+    pub const SheetMetalCornerRelief: TypeId = 157;
+    pub const SheetMetalCut: TypeId = 158;
+    pub const SheetMetalDimple: TypeId = 159;
+    pub const SheetMetalEdgeFlange: TypeId = 160;
+    pub const SheetMetalExtrudedHole: TypeId = 161;
+    pub const SheetMetalFold: TypeId = 162;
+    pub const SheetMetalFormTool: TypeId = 163;
+    pub const SheetMetalFromSolid: TypeId = 164;
+    pub const SheetMetalHem: TypeId = 165;
+    pub const SheetMetalJog: TypeId = 166;
+    pub const SheetMetalLoftedBend: TypeId = 167;
+    pub const SheetMetalMiterFlange: TypeId = 168;
+    pub const SheetMetalSketchedBend: TypeId = 169;
+    pub const SheetMetalTab: TypeId = 170;
+    pub const SheetMetalToSolid: TypeId = 171;
+    pub const Shell: TypeId = 172;
+    pub const Sketch: TypeId = 173;
+    pub const SliderJoint: TypeId = 174;
+    pub const SlotCenterPoint: TypeId = 175;
+    pub const SlotCenterToCenter: TypeId = 176;
+    pub const SlotOverall: TypeId = 177;
+    pub const SortByRule: TypeId = 178;
+    pub const Sphere: TypeId = 179;
+    pub const Spline: TypeId = 180;
+    pub const Spline3D: TypeId = 181;
+    pub const Split: TypeId = 182;
+    pub const Square: TypeId = 183;
+    pub const SquareFromCenterAndSide: TypeId = 184;
+    pub const Stitch: TypeId = 185;
+    pub const StringParameter: TypeId = 186;
+    pub const SurfaceLoft: TypeId = 187;
+    pub const Sweep: TypeId = 188;
+    pub const Tangent: TypeId = 189;
+    pub const TangentArc: TypeId = 190;
+    pub const TappedHole: TypeId = 191;
+    pub const Text: TypeId = 192;
+    pub const TextOnPath: TypeId = 193;
+    pub const Thicken: TypeId = 194;
+    pub const Thread: TypeId = 195;
+    pub const ThreePointArc: TypeId = 196;
+    pub const Torus: TypeId = 197;
+    pub const Trace: TypeId = 198;
+    pub const Trapezoid: TypeId = 199;
+    pub const Triangle: TypeId = 200;
+    pub const Unfold: TypeId = 201;
+    pub const VertexChamfer: TypeId = 202;
+    pub const Vertical: TypeId = 203;
+    pub const VerticalDistance: TypeId = 204;
+    pub const Wedge: TypeId = 205;
+    pub const Wrap: TypeId = 206;
 }
 
 /// Field indexes per node type (index into `TypeInfo::fields`).
@@ -624,6 +626,16 @@ pub mod fld {
         use crate::schema::FieldIdx;
         pub const feature: FieldIdx = 0;
         pub const end: FieldIdx = 1;
+    }
+    pub mod FeatureFacesRef {
+        use crate::schema::FieldIdx;
+        pub const feature: FieldIdx = 0;
+        pub const plane: FieldIdx = 1;
+    }
+    pub mod FeatureSideRef {
+        use crate::schema::FieldIdx;
+        pub const feature: FieldIdx = 0;
+        pub const element: FieldIdx = 1;
     }
     pub mod FillSurface {
         use crate::schema::FieldIdx;
@@ -1738,11 +1750,12 @@ pub mod un {
     pub const Path3D: UnionId = 10;
     pub const Shape2D: UnionId = 11;
     pub const SheetMetalOperation: UnionId = 12;
-    pub const SketchConstraint: UnionId = 13;
-    pub const SolidOperation: UnionId = 14;
-    pub const SurfaceOperation: UnionId = 15;
-    pub const SurfaceRef: UnionId = 16;
-    pub const TextPath: UnionId = 17;
+    pub const SideElement: UnionId = 13;
+    pub const SketchConstraint: UnionId = 14;
+    pub const SolidOperation: UnionId = 15;
+    pub const SurfaceOperation: UnionId = 16;
+    pub const SurfaceRef: UnionId = 17;
+    pub const TextPath: UnionId = 18;
 }
 
 pub mod ext {
@@ -1888,7 +1901,7 @@ pub static ENUMS: [EnumInfo; 18] = [
     EnumInfo { name: "TextPathAlign", values: &["START", "CENTER", "END"] },
 ];
 
-pub static UNIONS: [UnionInfo; 18] = [
+pub static UNIONS: [UnionInfo; 19] = [
     UnionInfo { name: "BodyOperation", members: &[ty::Extrusion, ty::Lathe, ty::Loft, ty::Sweep, ty::MultiSectionSweep, ty::Thicken, ty::Stitch, ty::Enclose, ty::Shell, ty::SheetMetalToSolid, ty::Sphere, ty::ImportStep, ty::Wedge, ty::Fillet, ty::Chamfer, ty::Mirror, ty::Scale, ty::Draft, ty::PartingLineDraft, ty::VertexChamfer, ty::FullRound, ty::Split, ty::BooleanOperation, ty::MoveBody, ty::LinearPattern, ty::PolarPattern, ty::CurvePattern, ty::OffsetFace, ty::MoveFace, ty::DeleteFace, ty::Emboss, ty::Wrap, ty::Rip, ty::SurfaceLoft, ty::ExtrudedSurface, ty::RevolvedSurface, ty::RuledSurface, ty::PlanarSurface, ty::FillSurface, ty::BoundarySurface, ty::ExtractFaces, ty::OffsetSurface, ty::ExtendSurface] },
     UnionInfo { name: "BoundaryElement2D", members: &[ty::Line, ty::Arc, ty::EllipseArc, ty::Spline, ty::Bezier, ty::BSpline] },
     UnionInfo { name: "ClosedShape2D", members: &[ty::Circle, ty::ProjectedEdges, ty::Ellipse, ty::Polygon, ty::Hexagon, ty::RegularPolygon, ty::RectangleRounded, ty::Trapezoid, ty::Triangle, ty::CompactPolygon, ty::SlotCenterToCenter, ty::SlotOverall, ty::SlotCenterPoint, ty::Offset2D, ty::Trace, ty::Text, ty::TextOnPath, ty::ConvexHull, ty::CustomClosedShape, ty::SVGShape, ty::Square, ty::Rectangle, ty::SquareFromCenterAndSide, ty::RectangleFrom2Points, ty::RectangleFromCenterAndSides] },
@@ -1902,10 +1915,11 @@ pub static UNIONS: [UnionInfo; 18] = [
     UnionInfo { name: "Path3D", members: &[ty::Helix3D, ty::Spline3D, ty::CompositeCurve, ty::IntersectionCurve, ty::IsoparametricCurve, ty::ProjectedCurve] },
     UnionInfo { name: "Shape2D", members: &[ty::Circle, ty::Ellipse, ty::Polygon, ty::Hexagon, ty::RegularPolygon, ty::CustomClosedShape, ty::Square, ty::Rectangle, ty::SquareFromCenterAndSide, ty::RectangleFrom2Points, ty::RectangleFromCenterAndSides, ty::Line, ty::Arc, ty::EllipseArc, ty::Spline, ty::Bezier, ty::BSpline, ty::Point] },
     UnionInfo { name: "SheetMetalOperation", members: &[ty::SheetMetalBaseFlange, ty::SheetMetalContourFlange, ty::SheetMetalFromSolid, ty::SheetMetalTab, ty::SheetMetalEdgeFlange, ty::SheetMetalMiterFlange, ty::SheetMetalHem, ty::SheetMetalSketchedBend, ty::SheetMetalJog, ty::SheetMetalClosedCorner, ty::SheetMetalCornerRelief, ty::SheetMetalLoftedBend, ty::SheetMetalFold, ty::SheetMetalCut, ty::SheetMetalDimple, ty::SheetMetalExtrudedHole, ty::SheetMetalBead, ty::SheetMetalCornerBreak, ty::SheetMetalFormTool, ty::Unfold] },
+    UnionInfo { name: "SideElement", members: &[ty::Line, ty::Arc, ty::EllipseArc, ty::Spline, ty::Bezier, ty::BSpline, ty::Circle] },
     UnionInfo { name: "SketchConstraint", members: &[ty::Coincident, ty::PointOnLine, ty::Horizontal, ty::Vertical, ty::Parallel, ty::Perpendicular, ty::Equal, ty::Tangent, ty::Concentric, ty::Fix, ty::Distance, ty::HorizontalDistance, ty::VerticalDistance, ty::Angle, ty::Radius, ty::Diameter] },
     UnionInfo { name: "SolidOperation", members: &[ty::Extrusion, ty::Lathe, ty::Loft, ty::Sweep, ty::MultiSectionSweep, ty::Thicken, ty::Stitch, ty::Enclose, ty::Shell, ty::SheetMetalToSolid, ty::Sphere, ty::ImportStep, ty::Wedge, ty::Fillet, ty::Chamfer, ty::Mirror, ty::Scale, ty::Draft, ty::PartingLineDraft, ty::VertexChamfer, ty::FullRound, ty::Split, ty::BooleanOperation, ty::MoveBody, ty::LinearPattern, ty::PolarPattern, ty::CurvePattern, ty::OffsetFace, ty::MoveFace, ty::DeleteFace, ty::Emboss, ty::Wrap, ty::Rip] },
     UnionInfo { name: "SurfaceOperation", members: &[ty::SurfaceLoft, ty::ExtrudedSurface, ty::RevolvedSurface, ty::RuledSurface, ty::PlanarSurface, ty::FillSurface, ty::BoundarySurface, ty::ExtractFaces, ty::OffsetSurface, ty::ExtendSurface] },
-    UnionInfo { name: "SurfaceRef", members: &[ty::FeatureCapRef] },
+    UnionInfo { name: "SurfaceRef", members: &[ty::FeatureCapRef, ty::FeatureSideRef, ty::FeatureFacesRef] },
     UnionInfo { name: "TextPath", members: &[ty::Line, ty::Arc, ty::Circle, ty::CustomOpenShape, ty::CustomClosedShape] },
 ];
 
@@ -2030,7 +2044,7 @@ pub static EXTERNS: [ExternInfo; 118] = [
     ExternInfo { name: "translate_z_method", kind: ExternKind::Method, uses: &["Assembly.translate_z", "Part.translate_z"] },
 ];
 
-pub static TYPES: [TypeInfo; 205] = [
+pub static TYPES: [TypeInfo; 207] = [
     TypeInfo {
         name: "Anchor",
         fields: &[
@@ -3117,6 +3131,38 @@ pub static TYPES: [TypeInfo; 205] = [
         cast: None,
         expand: None,
         computable: true,
+        sketch_element: false,
+        parameter_fields: false,
+        methods: &[
+
+        ],
+    },
+    TypeInfo {
+        name: "FeatureFacesRef",
+        fields: &[
+            FieldInfo { name: "feature", ty: FieldType { base: Base::Union(un::Operation), list: false, optional: false, elem_optional: false }, value: FieldValue::Plain },
+            FieldInfo { name: "plane", ty: FieldType { base: Base::Node(ty::Plane), list: false, optional: true, elem_optional: false }, value: FieldValue::Plain },
+        ],
+        positional: &[0, 1],
+        cast: None,
+        expand: None,
+        computable: false,
+        sketch_element: false,
+        parameter_fields: false,
+        methods: &[
+
+        ],
+    },
+    TypeInfo {
+        name: "FeatureSideRef",
+        fields: &[
+            FieldInfo { name: "feature", ty: FieldType { base: Base::Union(un::Operation), list: false, optional: false, elem_optional: false }, value: FieldValue::Plain },
+            FieldInfo { name: "element", ty: FieldType { base: Base::Union(un::SideElement), list: false, optional: true, elem_optional: false }, value: FieldValue::Plain },
+        ],
+        positional: &[0, 1],
+        cast: None,
+        expand: None,
+        computable: false,
         sketch_element: false,
         parameter_fields: false,
         methods: &[

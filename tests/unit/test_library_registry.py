@@ -552,3 +552,20 @@ def test_cadbuildr_projects_library_resolves_without_entry_point(tmp_path):
     result = json.loads(proc.stdout)
     assert result["ok"] is True, result
     assert _library_refs(result["dag"])[0]["item"] == "toy_proj:Wheel"
+
+
+def test_root_manifest_leaves_sub_library_items_to_the_sub_library(tmp_path, monkeypatch):
+    pkg = tmp_path / "nested_demo_lib"
+    (pkg / "sub").mkdir(parents=True)
+    (pkg / "__init__.py").write_text("from . import wheels, sub  # noqa: F401\n")
+    (pkg / "wheels.py").write_text(LIB_SOURCE)
+    (pkg / "sub" / "__init__.py").write_text(
+        LIB_SOURCE.replace('@part(category="Wheels")', '@part(id="nested_demo_lib.sub:Wheel")')
+    )
+    monkeypatch.syspath_prepend(str(tmp_path))
+    from cadbuildr.foundation.library import get_manifest as manifest_of
+
+    root = [i["id"] for i in manifest_of("nested_demo_lib")["items"]]
+    assert root == ["nested_demo_lib:Wheel"]
+    sub = [i["id"] for i in manifest_of("nested_demo_lib.sub")["items"]]
+    assert sub == ["nested_demo_lib.sub:Wheel"]

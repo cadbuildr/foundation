@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.4.1
+
+Released 2026-12-09. Libraries keep pinning `cadbuildr-foundation>=0.3.0,<0.5.0`; a library that uses the new surface references pins `>=0.4.1`.
+
+**More named surfaces**
+- `FeatureSideRef`: the faces a profile-sweeping feature sweeps from its profile (the walls of a duct, the skin of a wing). With `element=`, only the faces swept from that one element of the profile.
+- `FeatureFacesRef`: every face a feature leaves on the body (the wall of a hole, a pocket floor, a fillet). With `plane=`, only those lying on that plane.
+- Operations hand them out next to their cap, and an interface can name one as its `surface=`, so an exporter passes those faces to a solver under the interface name.
+
+**Simulation export** (`cadbuildr.foundation.simulation`, new)
+- `joint_specs(model)` flattens every joint (nested and connection joints included) to parent and child part, world origin and axis, values and limits. `part_placements(model)` and `part_material(part)` give each part's pose and its resolved material; an unknown material name raises.
+- Materials gain dry friction and restitution figures.
+
+**Fixes**
+- `discover()` sends anything a library module prints while it is imported to stderr. An example that called `show()` at import time wrote its check report into stdout, and `python -m cadbuildr.foundation.library rules` returned text that was not JSON.
+
 ## 0.4.0
 
 Released 2026-12-06. Libraries built for this release pin `cadbuildr-foundation>=0.3.0,<0.5.0`.

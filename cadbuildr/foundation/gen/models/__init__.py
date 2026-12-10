@@ -1090,6 +1090,31 @@ class FeatureCapRef(Model, Computable):
         def __init__(self, *args: Any, **kwargs: Any) -> None: ...
 
 
+class FeatureFacesRef(Model):
+    """Every face a feature leaves on the body: the wall of a hole, the floor and
+    walls of a pocket, a fillet, a boss. With `plane`, only those lying on
+    that plane (the inlet disc of a revolved nozzle, the flat end of a pipe).
+    """
+    if TYPE_CHECKING:
+        feature: Operation
+        plane: Optional[Plane]
+
+        def __init__(self, *args: Any, **kwargs: Any) -> None: ...
+
+
+class FeatureSideRef(Model):
+    """The faces a profile-sweeping feature sweeps from its profile (the walls of
+    a duct, the skin of a wing), without its caps. With `element`, only the
+    faces swept from that one element of the profile's sketch (one wall, the
+    pressure side; a circle of the profile for the wall of a round boss).
+    """
+    if TYPE_CHECKING:
+        feature: Operation
+        element: Optional[SideElement]
+
+        def __init__(self, *args: Any, **kwargs: Any) -> None: ...
+
+
 class FillSurface(Model, Computable):
     """Surface: an N-sided patch filling a closed boundary loop (Onshape "Fill").
     The loop is chained from free 3D `curves` (G0) and free edges of a `support`
@@ -1187,7 +1212,7 @@ class Frame(Model):
 
     @staticmethod
     def make_origin_frame(display: Optional[bool]=False) -> Optional[Frame]:
-        return _call(None, 66, 0, (display,))  # type: ignore[no-any-return]
+        return _call(None, 68, 0, (display,))  # type: ignore[no-any-return]
 
 
 class FullRound(Model):
@@ -1392,7 +1417,7 @@ class InterfaceGridSpec(Model, Computable):
         def __init__(self, *args: Any, **kwargs: Any) -> None: ...
 
     def offset(self, n_x: Optional[int]=0, n_y: Optional[int]=0, n_z: Optional[int]=0) -> Optional[List[float]]:
-        return _call(self, 82, 0, (n_x, n_y, n_z))  # type: ignore[no-any-return]
+        return _call(self, 84, 0, (n_x, n_y, n_z))  # type: ignore[no-any-return]
 
 
 class IntersectionCurve(Model):
@@ -1510,16 +1535,16 @@ class Line(SketchElementMixin, Model, Computable):
         def __init__(self, *args: Any, **kwargs: Any) -> None: ...
 
     def translate(self, dx: float, dy: float) -> Optional[Line]:
-        return _call(self, 92, 0, (dx, dy))  # type: ignore[no-any-return]
+        return _call(self, 94, 0, (dx, dy))  # type: ignore[no-any-return]
 
     def rotate(self, angle: float, center: Optional[Point]=None) -> Optional[Line]:
-        return _call(self, 92, 1, (angle, center))  # type: ignore[no-any-return]
+        return _call(self, 94, 1, (angle, center))  # type: ignore[no-any-return]
 
     def tangent(self) -> Optional[List[float]]:
-        return _call(self, 92, 2, ())  # type: ignore[no-any-return]
+        return _call(self, 94, 2, ())  # type: ignore[no-any-return]
 
     def get_extrusion_plane(self, extrusion_direction: Optional[List[float]]=[0.0, 0.0, 1.0], name: Optional[str]='line_extrusion_plane') -> Optional[Plane]:
-        return _call(self, 92, 3, (extrusion_direction, name))  # type: ignore[no-any-return]
+        return _call(self, 94, 3, (extrusion_direction, name))  # type: ignore[no-any-return]
 
 
 class LinearPattern(Model, Computable):
@@ -1760,105 +1785,105 @@ class Part(Model, Computable):
         def __init__(self, *args: Any, **kwargs: Any) -> None: ...
 
     def add_anchor(self, anchor: Anchor) -> Optional[Anchor]:
-        return _call(self, 110, 0, (anchor,))  # type: ignore[no-any-return]
+        return _call(self, 112, 0, (anchor,))  # type: ignore[no-any-return]
 
     def anchor(self, name: str) -> Optional[Anchor]:
-        return _call(self, 110, 1, (name,))  # type: ignore[no-any-return]
+        return _call(self, 112, 1, (name,))  # type: ignore[no-any-return]
 
     def xy(self) -> Optional[Plane]:
-        return _call(self, 110, 2, ())  # type: ignore[no-any-return]
+        return _call(self, 112, 2, ())  # type: ignore[no-any-return]
 
     def yx(self) -> Optional[Plane]:
-        return _call(self, 110, 3, ())  # type: ignore[no-any-return]
+        return _call(self, 112, 3, ())  # type: ignore[no-any-return]
 
     def xz(self) -> Optional[Plane]:
-        return _call(self, 110, 4, ())  # type: ignore[no-any-return]
+        return _call(self, 112, 4, ())  # type: ignore[no-any-return]
 
     def zx(self) -> Optional[Plane]:
-        return _call(self, 110, 5, ())  # type: ignore[no-any-return]
+        return _call(self, 112, 5, ())  # type: ignore[no-any-return]
 
     def yz(self) -> Optional[Plane]:
-        return _call(self, 110, 6, ())  # type: ignore[no-any-return]
+        return _call(self, 112, 6, ())  # type: ignore[no-any-return]
 
     def zy(self) -> Optional[Plane]:
-        return _call(self, 110, 7, ())  # type: ignore[no-any-return]
+        return _call(self, 112, 7, ())  # type: ignore[no-any-return]
 
     def get_origin_planes(self) -> Optional[List[Plane]]:
-        return _call(self, 110, 8, ())  # type: ignore[no-any-return]
+        return _call(self, 112, 8, ())  # type: ignore[no-any-return]
 
     def add_operation(self, operation: Any) -> Optional[bool]:
-        return _call(self, 110, 9, (operation,))  # type: ignore[no-any-return]
+        return _call(self, 112, 9, (operation,))  # type: ignore[no-any-return]
 
     def add_operations(self, operations: List[Any]) -> Optional[bool]:
-        return _call(self, 110, 10, (operations,))  # type: ignore[no-any-return]
+        return _call(self, 112, 10, (operations,))  # type: ignore[no-any-return]
 
     def paint(self, color: str, transparency: Optional[float]=0.5) -> Optional[bool]:
-        return _call(self, 110, 11, (color, transparency))  # type: ignore[no-any-return]
+        return _call(self, 112, 11, (color, transparency))  # type: ignore[no-any-return]
 
     def translate(self, translation: List[float]) -> Optional[bool]:
-        return _call(self, 110, 12, (translation,))  # type: ignore[no-any-return]
+        return _call(self, 112, 12, (translation,))  # type: ignore[no-any-return]
 
     def translate_x(self, x: float) -> Optional[bool]:
-        return _call(self, 110, 13, (x,))  # type: ignore[no-any-return]
+        return _call(self, 112, 13, (x,))  # type: ignore[no-any-return]
 
     def translate_y(self, y: float) -> Optional[bool]:
-        return _call(self, 110, 14, (y,))  # type: ignore[no-any-return]
+        return _call(self, 112, 14, (y,))  # type: ignore[no-any-return]
 
     def translate_z(self, z: float) -> Optional[bool]:
-        return _call(self, 110, 15, (z,))  # type: ignore[no-any-return]
+        return _call(self, 112, 15, (z,))  # type: ignore[no-any-return]
 
     def rotate(self, angle: float, axis: Optional[List[float]]=[0.0, 0.0, 1.0]) -> Optional[bool]:
-        return _call(self, 110, 16, (angle, axis))  # type: ignore[no-any-return]
+        return _call(self, 112, 16, (angle, axis))  # type: ignore[no-any-return]
 
     def to_dag(self) -> Optional[Any]:
-        return _call(self, 110, 17, ())  # type: ignore[no-any-return]
+        return _call(self, 112, 17, ())  # type: ignore[no-any-return]
 
     def extrude(self, shape: Any, depth: float, cut: Optional[bool]=False, end_condition: Optional[Any]=None) -> Optional[Extrusion]:
         """Shortcuts: build the operation, add it to the part, return it."""
-        return _call(self, 110, 18, (shape, depth, cut, end_condition))  # type: ignore[no-any-return]
+        return _call(self, 112, 18, (shape, depth, cut, end_condition))  # type: ignore[no-any-return]
 
     def cut_extrude(self, shape: Any, depth: float, end_condition: Optional[Any]=None) -> Optional[Extrusion]:
-        return _call(self, 110, 19, (shape, depth, end_condition))  # type: ignore[no-any-return]
+        return _call(self, 112, 19, (shape, depth, end_condition))  # type: ignore[no-any-return]
 
     def revolve(self, shape: Any, axis: Any, angle: Optional[float]=360.0, cut: Optional[bool]=False) -> Optional[Lathe]:
-        return _call(self, 110, 20, (shape, axis, angle, cut))  # type: ignore[no-any-return]
+        return _call(self, 112, 20, (shape, axis, angle, cut))  # type: ignore[no-any-return]
 
     def fillet(self, solid: Any, radius: float, edges: Optional[Any]=None, radius_end: Optional[float]=None, radius_points: Optional[Any]=None) -> Optional[Fillet]:
-        return _call(self, 110, 21, (solid, radius, edges, radius_end, radius_points))  # type: ignore[no-any-return]
+        return _call(self, 112, 21, (solid, radius, edges, radius_end, radius_points))  # type: ignore[no-any-return]
 
     def chamfer(self, solid: Any, distance: float, edges: Optional[Any]=None) -> Optional[Chamfer]:
-        return _call(self, 110, 22, (solid, distance, edges))  # type: ignore[no-any-return]
+        return _call(self, 112, 22, (solid, distance, edges))  # type: ignore[no-any-return]
 
     def fillet_edges(self, radius: float, edges: Optional[Any]=None, radius_end: Optional[float]=None, radius_points: Optional[Any]=None) -> Optional[Fillet]:
         """Edge features on the body built so far (every operation before it), as in CAD tools."""
-        return _call(self, 110, 23, (radius, edges, radius_end, radius_points))  # type: ignore[no-any-return]
+        return _call(self, 112, 23, (radius, edges, radius_end, radius_points))  # type: ignore[no-any-return]
 
     def chamfer_edges(self, distance: float, edges: Optional[Any]=None) -> Optional[Chamfer]:
-        return _call(self, 110, 24, (distance, edges))  # type: ignore[no-any-return]
+        return _call(self, 112, 24, (distance, edges))  # type: ignore[no-any-return]
 
     def chamfer_vertices(self, distance: float, at: Optional[Any]=None) -> Optional[VertexChamfer]:
         """Corner setback on the body built so far: every convex 3-edge corner, or those at `at` [(x, y, z), ...]."""
-        return _call(self, 110, 25, (distance, at))  # type: ignore[no-any-return]
+        return _call(self, 112, 25, (distance, at))  # type: ignore[no-any-return]
 
     def shell(self, solid: Any, thickness: float, faces: Optional[Any]=None) -> Optional[Shell]:
-        return _call(self, 110, 26, (solid, thickness, faces))  # type: ignore[no-any-return]
+        return _call(self, 112, 26, (solid, thickness, faces))  # type: ignore[no-any-return]
 
     def linear_pattern(self, shape: Any, direction: List[float], count: int, spacing: float, direction2: Optional[List[float]]=None, count2: Optional[int]=1, spacing2: Optional[float]=0.0) -> Optional[LinearPattern]:
         """Patterns: shape=None repeats the part's body built so far."""
-        return _call(self, 110, 27, (shape, direction, count, spacing, direction2, count2, spacing2))  # type: ignore[no-any-return]
+        return _call(self, 112, 27, (shape, direction, count, spacing, direction2, count2, spacing2))  # type: ignore[no-any-return]
 
     def polar_pattern(self, shape: Any, count: int, angle: Optional[float]=360.0, axis: Optional[List[float]]=[0.0, 0.0, 1.0]) -> Optional[PolarPattern]:
-        return _call(self, 110, 28, (shape, count, angle, axis))  # type: ignore[no-any-return]
+        return _call(self, 112, 28, (shape, count, angle, axis))  # type: ignore[no-any-return]
 
     def curve_pattern(self, shape: Any, path: Any, count: int, align_to_path: Optional[bool]=False) -> Optional[CurvePattern]:
-        return _call(self, 110, 29, (shape, path, count, align_to_path))  # type: ignore[no-any-return]
+        return _call(self, 112, 29, (shape, path, count, align_to_path))  # type: ignore[no-any-return]
 
     def delete_bodies(self, bodies: Any) -> Optional[DeleteBodies]:
         """Multi-body parts: drop / keep the bodies that share volume with these operations."""
-        return _call(self, 110, 30, (bodies,))  # type: ignore[no-any-return]
+        return _call(self, 112, 30, (bodies,))  # type: ignore[no-any-return]
 
     def keep_bodies(self, bodies: Any) -> Optional[KeepBodies]:
-        return _call(self, 110, 31, (bodies,))  # type: ignore[no-any-return]
+        return _call(self, 112, 31, (bodies,))  # type: ignore[no-any-return]
 
 
 class PartModifier(Model):
@@ -1933,7 +1958,7 @@ class PinSlotJoint(Model, Computable):
         def __init__(self, *args: Any, **kwargs: Any) -> None: ...
 
     def resolve(self) -> Optional[bool]:
-        return _call(self, 115, 0, ())  # type: ignore[no-any-return]
+        return _call(self, 117, 0, ())  # type: ignore[no-any-return]
 
 
 class PlanarJoint(Model, Computable):
@@ -1949,7 +1974,7 @@ class PlanarJoint(Model, Computable):
         def __init__(self, *args: Any, **kwargs: Any) -> None: ...
 
     def resolve(self) -> Optional[bool]:
-        return _call(self, 116, 0, ())  # type: ignore[no-any-return]
+        return _call(self, 118, 0, ())  # type: ignore[no-any-return]
 
 
 class PlanarSurface(Model, Computable):
@@ -1970,19 +1995,19 @@ class Plane(Model, Computable):
         def __init__(self, *args: Any, **kwargs: Any) -> None: ...
 
     def get_parallel_plane(self, distance: float, name: Optional[str]='parallel') -> Optional[Plane]:
-        return _call(self, 118, 0, (distance, name))  # type: ignore[no-any-return]
+        return _call(self, 120, 0, (distance, name))  # type: ignore[no-any-return]
 
     def get_x_axis(self) -> Optional[List[float]]:
-        return _call(self, 118, 1, ())  # type: ignore[no-any-return]
+        return _call(self, 120, 1, ())  # type: ignore[no-any-return]
 
     def get_y_axis(self) -> Optional[List[float]]:
-        return _call(self, 118, 2, ())  # type: ignore[no-any-return]
+        return _call(self, 120, 2, ())  # type: ignore[no-any-return]
 
     def get_z_axis(self) -> Optional[List[float]]:
-        return _call(self, 118, 3, ())  # type: ignore[no-any-return]
+        return _call(self, 120, 3, ())  # type: ignore[no-any-return]
 
     def get_angle_plane_from_axis(self, axis: List[float], angle: float, name: Optional[str]='rotated') -> Optional[Plane]:
-        return _call(self, 118, 4, (axis, angle, name))  # type: ignore[no-any-return]
+        return _call(self, 120, 4, (axis, angle, name))  # type: ignore[no-any-return]
 
 
 class Point(SketchElementMixin, Model):
@@ -1995,17 +2020,17 @@ class Point(SketchElementMixin, Model):
 
     @staticmethod
     def midpoint(p1: Point, p2: Point) -> Optional[Point]:
-        return _call(None, 119, 0, (p1, p2))  # type: ignore[no-any-return]
+        return _call(None, 121, 0, (p1, p2))  # type: ignore[no-any-return]
 
     @staticmethod
     def distance_between_points(p1: Point, p2: Point) -> Optional[float]:
-        return _call(None, 119, 1, (p1, p2))  # type: ignore[no-any-return]
+        return _call(None, 121, 1, (p1, p2))  # type: ignore[no-any-return]
 
     def translate(self, dx: float, dy: float) -> Optional[Point]:
-        return _call(self, 119, 2, (dx, dy))  # type: ignore[no-any-return]
+        return _call(self, 121, 2, (dx, dy))  # type: ignore[no-any-return]
 
     def rotate(self, angle: float, center: Optional[Point]=None) -> Optional[Point]:
-        return _call(self, 119, 3, (angle, center))  # type: ignore[no-any-return]
+        return _call(self, 121, 3, (angle, center))  # type: ignore[no-any-return]
 
 
 class Point3D(Model):
@@ -2049,17 +2074,17 @@ class Polygon(SketchElementMixin, Model, Computable):
         def __init__(self, *args: Any, **kwargs: Any) -> None: ...
 
     def translate(self, dx: float, dy: float) -> Optional[Polygon]:
-        return _call(self, 123, 0, (dx, dy))  # type: ignore[no-any-return]
+        return _call(self, 125, 0, (dx, dy))  # type: ignore[no-any-return]
 
     def rotate(self, angle: float, center: Optional[Point]=None) -> Optional[Polygon]:
-        return _call(self, 123, 1, (angle, center))  # type: ignore[no-any-return]
+        return _call(self, 125, 1, (angle, center))  # type: ignore[no-any-return]
 
     @staticmethod
     def from_points(sketch: Sketch, points: Any) -> Optional[Polygon]:
         """Closed polygon through 2D points ((x, y) tuples or Points) on `sketch`;
         the closing edge is added (a repeated first point is ignored).
         """
-        return _call(None, 123, 2, (sketch, points))  # type: ignore[no-any-return]
+        return _call(None, 125, 2, (sketch, points))  # type: ignore[no-any-return]
 
 
 class Polyline(Model, Computable, Expandable):
@@ -2181,15 +2206,15 @@ class Rectangle(SketchElementMixin, Model, Computable, Expandable):
         """Static factory methods with parameters (return final Rectangle, not constructor)
         Keep naming aligned with Square.from_center_and_side and common model usage.
         """
-        return _call(None, 132, 0, (p1, p3))  # type: ignore[no-any-return]
+        return _call(None, 134, 0, (p1, p3))  # type: ignore[no-any-return]
 
     @staticmethod
     def from_2_points(p1: Point, p3: Point) -> Optional[Rectangle]:
-        return _call(None, 132, 1, (p1, p3))  # type: ignore[no-any-return]
+        return _call(None, 134, 1, (p1, p3))  # type: ignore[no-any-return]
 
     @staticmethod
     def from_center_and_sides(center: Point, w: FloatParameter, h: FloatParameter) -> Optional[Rectangle]:
-        return _call(None, 132, 2, (center, w, h))  # type: ignore[no-any-return]
+        return _call(None, 134, 2, (center, w, h))  # type: ignore[no-any-return]
 
 
 class RectangleFrom2Points(SketchElementMixin, Model, Computable, Expandable):
@@ -2264,10 +2289,10 @@ class RevoluteJoint(Model, Computable):
         def __init__(self, *args: Any, **kwargs: Any) -> None: ...
 
     def set_angle(self, angle: float) -> Optional[bool]:
-        return _call(self, 137, 0, (angle,))  # type: ignore[no-any-return]
+        return _call(self, 139, 0, (angle,))  # type: ignore[no-any-return]
 
     def resolve(self) -> Optional[bool]:
-        return _call(self, 137, 1, ())  # type: ignore[no-any-return]
+        return _call(self, 139, 1, ())  # type: ignore[no-any-return]
 
 
 class RevolvedSurface(Model, Computable):
@@ -2307,7 +2332,7 @@ class RigidJoint(Model, Computable):
         def __init__(self, *args: Any, **kwargs: Any) -> None: ...
 
     def resolve(self) -> Optional[bool]:
-        return _call(self, 140, 0, ())  # type: ignore[no-any-return]
+        return _call(self, 142, 0, ())  # type: ignore[no-any-return]
 
 
 class Rip(Model, Computable):
@@ -2387,10 +2412,10 @@ class ScrewJoint(Model, Computable):
         def __init__(self, *args: Any, **kwargs: Any) -> None: ...
 
     def set_angle(self, angle: float) -> Optional[bool]:
-        return _call(self, 146, 0, (angle,))  # type: ignore[no-any-return]
+        return _call(self, 148, 0, (angle,))  # type: ignore[no-any-return]
 
     def resolve(self) -> Optional[bool]:
-        return _call(self, 146, 1, ())  # type: ignore[no-any-return]
+        return _call(self, 148, 1, ())  # type: ignore[no-any-return]
 
 
 class ScrewRelation(Model, Computable):
@@ -2754,10 +2779,10 @@ class Sketch(Model, Computable):
         def __init__(self, *args: Any, **kwargs: Any) -> None: ...
 
     def add_element(self, element: Any) -> Optional[bool]:
-        return _call(self, 171, 0, (element,))  # type: ignore[no-any-return]
+        return _call(self, 173, 0, (element,))  # type: ignore[no-any-return]
 
     def constrain(self, constraints: List[Any]) -> Optional[bool]:
-        return _call(self, 171, 1, (constraints,))  # type: ignore[no-any-return]
+        return _call(self, 173, 1, (constraints,))  # type: ignore[no-any-return]
 
 
 class SliderJoint(Model, Computable):
@@ -2771,10 +2796,10 @@ class SliderJoint(Model, Computable):
         def __init__(self, *args: Any, **kwargs: Any) -> None: ...
 
     def set_offset(self, offset: float) -> Optional[bool]:
-        return _call(self, 172, 0, (offset,))  # type: ignore[no-any-return]
+        return _call(self, 174, 0, (offset,))  # type: ignore[no-any-return]
 
     def resolve(self) -> Optional[bool]:
-        return _call(self, 172, 1, ())  # type: ignore[no-any-return]
+        return _call(self, 174, 1, ())  # type: ignore[no-any-return]
 
 
 class SlotCenterPoint(Model, Computable, Expandable):
@@ -2868,10 +2893,10 @@ class Spline(SketchElementMixin, Model, Computable):
         def __init__(self, *args: Any, **kwargs: Any) -> None: ...
 
     def translate(self, dx: float, dy: float) -> Optional[Spline]:
-        return _call(self, 178, 0, (dx, dy))  # type: ignore[no-any-return]
+        return _call(self, 180, 0, (dx, dy))  # type: ignore[no-any-return]
 
     def rotate(self, angle: float, center: Optional[Point]=None) -> Optional[Spline]:
-        return _call(self, 178, 1, (angle, center))  # type: ignore[no-any-return]
+        return _call(self, 180, 1, (angle, center))  # type: ignore[no-any-return]
 
 
 class Spline3D(Model):
@@ -2912,11 +2937,11 @@ class Square(SketchElementMixin, Model, Computable, Expandable):
 
     @staticmethod
     def from_center_and_side(center: Point, size: FloatParameter) -> Optional[Square]:
-        return _call(None, 181, 0, (center, size))  # type: ignore[no-any-return]
+        return _call(None, 183, 0, (center, size))  # type: ignore[no-any-return]
 
     def get_points(self) -> Optional[List[Point]]:
         """Utility method to get corner points"""
-        return _call(self, 181, 1, ())  # type: ignore[no-any-return]
+        return _call(self, 183, 1, ())  # type: ignore[no-any-return]
 
 
 class SquareFromCenterAndSide(SketchElementMixin, Model, Computable, Expandable):
@@ -3259,10 +3284,11 @@ Operation = Union[Extrusion, Hole, Lathe, Loft, Sweep, Thread, Fillet, Chamfer, 
 Path3D = Union[Helix3D, Spline3D, CompositeCurve, IntersectionCurve, IsoparametricCurve, ProjectedCurve]
 Shape2D = Union[Circle, Ellipse, Polygon, Hexagon, RegularPolygon, CustomClosedShape, Square, Rectangle, SquareFromCenterAndSide, RectangleFrom2Points, RectangleFromCenterAndSides, Line, Arc, EllipseArc, Spline, Bezier, BSpline, Point]
 SheetMetalOperation = Union[SheetMetalBaseFlange, SheetMetalContourFlange, SheetMetalFromSolid, SheetMetalTab, SheetMetalEdgeFlange, SheetMetalMiterFlange, SheetMetalHem, SheetMetalSketchedBend, SheetMetalJog, SheetMetalClosedCorner, SheetMetalCornerRelief, SheetMetalLoftedBend, SheetMetalFold, SheetMetalCut, SheetMetalDimple, SheetMetalExtrudedHole, SheetMetalBead, SheetMetalCornerBreak, SheetMetalFormTool, Unfold]
+SideElement = Union[Line, Arc, EllipseArc, Spline, Bezier, BSpline, Circle]
 SketchConstraint = Union[Coincident, PointOnLine, Horizontal, Vertical, Parallel, Perpendicular, Equal, Tangent, Concentric, Fix, Distance, HorizontalDistance, VerticalDistance, Angle, Radius, Diameter]
 SolidOperation = Union[Extrusion, Lathe, Loft, Sweep, MultiSectionSweep, Thicken, Stitch, Enclose, Shell, SheetMetalToSolid, Sphere, ImportStep, Wedge, Fillet, Chamfer, Mirror, Scale, Draft, PartingLineDraft, VertexChamfer, FullRound, Split, BooleanOperation, MoveBody, LinearPattern, PolarPattern, CurvePattern, OffsetFace, MoveFace, DeleteFace, Emboss, Wrap, Rip]
 SurfaceOperation = Union[SurfaceLoft, ExtrudedSurface, RevolvedSurface, RuledSurface, PlanarSurface, FillSurface, BoundarySurface, ExtractFaces, OffsetSurface, ExtendSurface]
-SurfaceRef = Union[FeatureCapRef]
+SurfaceRef = Union[FeatureCapRef, FeatureSideRef, FeatureFacesRef]
 TextPath = Union[Line, Arc, Circle, CustomOpenShape, CustomClosedShape]
 
 _register_enum(BendPosition, 'BendPosition')
@@ -3342,152 +3368,154 @@ _register(ExtrudedSurface, 'ExtrudedSurface', 55, [])
 _register(Extrusion, 'Extrusion', 56, ['end_face_plane', 'start_face_plane'])
 _register(FaceFinder, 'FaceFinder', 57, [])
 _register(FeatureCapRef, 'FeatureCapRef', 58, [])
-_register(FillSurface, 'FillSurface', 59, [])
-_register(Fillet, 'Fillet', 60, [])
-_register(FilletPolyline, 'FilletPolyline', 61, [])
-_register(FilletRadiusPoint, 'FilletRadiusPoint', 62, [])
-_register(Fix, 'Fix', 63, [])
-_register(FixedTranslationConstraint, 'FixedTranslationConstraint', 64, [])
-_register(FloatParameter, 'FloatParameter', 65, [])
-_register(Frame, 'Frame', 66, ['make_origin_frame'])
-_register(FullRound, 'FullRound', 67, [])
-_register(GearRelation, 'GearRelation', 68, [])
-_register(GenerativeResult, 'GenerativeResult', 69, [])
-_register(Helix2D, 'Helix2D', 70, [])
-_register(Helix3D, 'Helix3D', 71, [])
-_register(Hexagon, 'Hexagon', 72, [])
-_register(Hole, 'Hole', 73, [])
-_register(Horizontal, 'Horizontal', 74, [])
-_register(HorizontalDistance, 'HorizontalDistance', 75, [])
-_register(ImportStep, 'ImportStep', 76, [])
-_register(InBoxFinderRule, 'InBoxFinderRule', 77, [])
-_register(InDirectionFinderRule, 'InDirectionFinderRule', 78, [])
-_register(InPlaneFinderRule, 'InPlaneFinderRule', 79, [])
-_register(IntParameter, 'IntParameter', 80, [])
-_register(Interface, 'Interface', 81, [])
-_register(InterfaceGridSpec, 'InterfaceGridSpec', 82, ['offset'])
-_register(IntersectionCurve, 'IntersectionCurve', 83, [])
-_register(IsCircleRule, 'IsCircleRule', 84, [])
-_register(IsoparametricCurve, 'IsoparametricCurve', 85, [])
-_register(JernArc, 'JernArc', 86, [])
-_register(JointLimits, 'JointLimits', 87, [])
-_register(KeepBodies, 'KeepBodies', 88, [])
-_register(Lathe, 'Lathe', 89, [])
-_register(LengthRangeRule, 'LengthRangeRule', 90, [])
-_register(LibraryRef, 'LibraryRef', 91, [])
-_register(Line, 'Line', 92, ['translate', 'rotate', 'tangent', 'get_extrusion_plane'])
-_register(LinearPattern, 'LinearPattern', 93, [])
-_register(LinearRelation, 'LinearRelation', 94, [])
-_register(Loft, 'Loft', 95, [])
-_register(Material, 'Material', 96, [])
-_register(MaterialOptions, 'MaterialOptions', 97, [])
-_register(MeshBody, 'MeshBody', 98, [])
-_register(Mirror, 'Mirror', 99, [])
-_register(MoveBody, 'MoveBody', 100, [])
-_register(MoveFace, 'MoveFace', 101, [])
-_register(MultiSectionSweep, 'MultiSectionSweep', 102, [])
-_register(OfTypeRule, 'OfTypeRule', 103, [])
-_register(Offset2D, 'Offset2D', 104, [])
-_register(OffsetFace, 'OffsetFace', 105, [])
-_register(OffsetSurface, 'OffsetSurface', 106, [])
-_register(OnFaceRule, 'OnFaceRule', 107, [])
-_register(Parallel, 'Parallel', 108, [])
-_register(ParallelToAxisRule, 'ParallelToAxisRule', 109, [])
-_register(Part, 'Part', 110, ['add_anchor', 'anchor', 'xy', 'yx', 'xz', 'zx', 'yz', 'zy', 'get_origin_planes', 'add_operation', 'add_operations', 'paint', 'translate', 'translate_x', 'translate_y', 'translate_z', 'rotate', 'to_dag', 'extrude', 'cut_extrude', 'revolve', 'fillet', 'chamfer', 'fillet_edges', 'chamfer_edges', 'chamfer_vertices', 'shell', 'linear_pattern', 'polar_pattern', 'curve_pattern', 'delete_bodies', 'keep_bodies'])
-_register(PartModifier, 'PartModifier', 111, [])
-_register(PartRoot, 'PartRoot', 112, [])
-_register(PartingLineDraft, 'PartingLineDraft', 113, [])
-_register(Perpendicular, 'Perpendicular', 114, [])
-_register(PinSlotJoint, 'PinSlotJoint', 115, ['resolve'])
-_register(PlanarJoint, 'PlanarJoint', 116, ['resolve'])
-_register(PlanarSurface, 'PlanarSurface', 117, [])
-_register(Plane, 'Plane', 118, ['get_parallel_plane', 'get_x_axis', 'get_y_axis', 'get_z_axis', 'get_angle_plane_from_axis'])
-_register(Point, 'Point', 119, ['midpoint', 'distance_between_points', 'translate', 'rotate'])
-_register(Point3D, 'Point3D', 120, [])
-_register(PointOnLine, 'PointOnLine', 121, [])
-_register(PolarPattern, 'PolarPattern', 122, [])
-_register(Polygon, 'Polygon', 123, ['translate', 'rotate', 'from_points'])
-_register(Polyline, 'Polyline', 124, [])
-_register(Project, 'Project', 125, [])
-_register(ProjectedCurve, 'ProjectedCurve', 126, [])
-_register(ProjectedEdges, 'ProjectedEdges', 127, [])
-_register(RackPinionRelation, 'RackPinionRelation', 128, [])
-_register(Radius, 'Radius', 129, [])
-_register(RadiusArc, 'RadiusArc', 130, [])
-_register(RadiusRangeRule, 'RadiusRangeRule', 131, [])
-_register(Rectangle, 'Rectangle', 132, ['from_2_corners', 'from_2_points', 'from_center_and_sides'])
-_register(RectangleFrom2Points, 'RectangleFrom2Points', 133, [])
-_register(RectangleFromCenterAndSides, 'RectangleFromCenterAndSides', 134, [])
-_register(RectangleRounded, 'RectangleRounded', 135, [])
-_register(RegularPolygon, 'RegularPolygon', 136, [])
-_register(RevoluteJoint, 'RevoluteJoint', 137, ['set_angle', 'resolve'])
-_register(RevolvedSurface, 'RevolvedSurface', 138, [])
-_register(Rib, 'Rib', 139, [])
-_register(RigidJoint, 'RigidJoint', 140, ['resolve'])
-_register(Rip, 'Rip', 141, [])
-_register(RuledSurface, 'RuledSurface', 142, [])
-_register(SVGShape, 'SVGShape', 143, [])
-_register(SagittaArc, 'SagittaArc', 144, [])
-_register(Scale, 'Scale', 145, [])
-_register(ScrewJoint, 'ScrewJoint', 146, ['set_angle', 'resolve'])
-_register(ScrewRelation, 'ScrewRelation', 147, [])
-_register(Section, 'Section', 148, [])
-_register(SheetMetalBaseFlange, 'SheetMetalBaseFlange', 149, [])
-_register(SheetMetalBead, 'SheetMetalBead', 150, [])
-_register(SheetMetalBody, 'SheetMetalBody', 151, [])
-_register(SheetMetalClosedCorner, 'SheetMetalClosedCorner', 152, [])
-_register(SheetMetalContourFlange, 'SheetMetalContourFlange', 153, [])
-_register(SheetMetalCornerBreak, 'SheetMetalCornerBreak', 154, [])
-_register(SheetMetalCornerRelief, 'SheetMetalCornerRelief', 155, [])
-_register(SheetMetalCut, 'SheetMetalCut', 156, [])
-_register(SheetMetalDimple, 'SheetMetalDimple', 157, [])
-_register(SheetMetalEdgeFlange, 'SheetMetalEdgeFlange', 158, [])
-_register(SheetMetalExtrudedHole, 'SheetMetalExtrudedHole', 159, [])
-_register(SheetMetalFold, 'SheetMetalFold', 160, [])
-_register(SheetMetalFormTool, 'SheetMetalFormTool', 161, [])
-_register(SheetMetalFromSolid, 'SheetMetalFromSolid', 162, [])
-_register(SheetMetalHem, 'SheetMetalHem', 163, [])
-_register(SheetMetalJog, 'SheetMetalJog', 164, [])
-_register(SheetMetalLoftedBend, 'SheetMetalLoftedBend', 165, [])
-_register(SheetMetalMiterFlange, 'SheetMetalMiterFlange', 166, [])
-_register(SheetMetalSketchedBend, 'SheetMetalSketchedBend', 167, [])
-_register(SheetMetalTab, 'SheetMetalTab', 168, [])
-_register(SheetMetalToSolid, 'SheetMetalToSolid', 169, [])
-_register(Shell, 'Shell', 170, [])
-_register(Sketch, 'Sketch', 171, ['add_element', 'constrain'])
-_register(SliderJoint, 'SliderJoint', 172, ['set_offset', 'resolve'])
-_register(SlotCenterPoint, 'SlotCenterPoint', 173, [])
-_register(SlotCenterToCenter, 'SlotCenterToCenter', 174, [])
-_register(SlotOverall, 'SlotOverall', 175, [])
-_register(SortByRule, 'SortByRule', 176, [])
-_register(Sphere, 'Sphere', 177, [])
-_register(Spline, 'Spline', 178, ['translate', 'rotate'])
-_register(Spline3D, 'Spline3D', 179, [])
-_register(Split, 'Split', 180, [])
-_register(Square, 'Square', 181, ['from_center_and_side', 'get_points'])
-_register(SquareFromCenterAndSide, 'SquareFromCenterAndSide', 182, [])
-_register(Stitch, 'Stitch', 183, [])
-_register(StringParameter, 'StringParameter', 184, [])
-_register(SurfaceLoft, 'SurfaceLoft', 185, [])
-_register(Sweep, 'Sweep', 186, [])
-_register(Tangent, 'Tangent', 187, [])
-_register(TangentArc, 'TangentArc', 188, [])
-_register(TappedHole, 'TappedHole', 189, [])
-_register(Text, 'Text', 190, [])
-_register(TextOnPath, 'TextOnPath', 191, [])
-_register(Thicken, 'Thicken', 192, [])
-_register(Thread, 'Thread', 193, [])
-_register(ThreePointArc, 'ThreePointArc', 194, [])
-_register(Torus, 'Torus', 195, [])
-_register(Trace, 'Trace', 196, [])
-_register(Trapezoid, 'Trapezoid', 197, [])
-_register(Triangle, 'Triangle', 198, [])
-_register(Unfold, 'Unfold', 199, [])
-_register(VertexChamfer, 'VertexChamfer', 200, [])
-_register(Vertical, 'Vertical', 201, [])
-_register(VerticalDistance, 'VerticalDistance', 202, [])
-_register(Wedge, 'Wedge', 203, [])
-_register(Wrap, 'Wrap', 204, [])
+_register(FeatureFacesRef, 'FeatureFacesRef', 59, [])
+_register(FeatureSideRef, 'FeatureSideRef', 60, [])
+_register(FillSurface, 'FillSurface', 61, [])
+_register(Fillet, 'Fillet', 62, [])
+_register(FilletPolyline, 'FilletPolyline', 63, [])
+_register(FilletRadiusPoint, 'FilletRadiusPoint', 64, [])
+_register(Fix, 'Fix', 65, [])
+_register(FixedTranslationConstraint, 'FixedTranslationConstraint', 66, [])
+_register(FloatParameter, 'FloatParameter', 67, [])
+_register(Frame, 'Frame', 68, ['make_origin_frame'])
+_register(FullRound, 'FullRound', 69, [])
+_register(GearRelation, 'GearRelation', 70, [])
+_register(GenerativeResult, 'GenerativeResult', 71, [])
+_register(Helix2D, 'Helix2D', 72, [])
+_register(Helix3D, 'Helix3D', 73, [])
+_register(Hexagon, 'Hexagon', 74, [])
+_register(Hole, 'Hole', 75, [])
+_register(Horizontal, 'Horizontal', 76, [])
+_register(HorizontalDistance, 'HorizontalDistance', 77, [])
+_register(ImportStep, 'ImportStep', 78, [])
+_register(InBoxFinderRule, 'InBoxFinderRule', 79, [])
+_register(InDirectionFinderRule, 'InDirectionFinderRule', 80, [])
+_register(InPlaneFinderRule, 'InPlaneFinderRule', 81, [])
+_register(IntParameter, 'IntParameter', 82, [])
+_register(Interface, 'Interface', 83, [])
+_register(InterfaceGridSpec, 'InterfaceGridSpec', 84, ['offset'])
+_register(IntersectionCurve, 'IntersectionCurve', 85, [])
+_register(IsCircleRule, 'IsCircleRule', 86, [])
+_register(IsoparametricCurve, 'IsoparametricCurve', 87, [])
+_register(JernArc, 'JernArc', 88, [])
+_register(JointLimits, 'JointLimits', 89, [])
+_register(KeepBodies, 'KeepBodies', 90, [])
+_register(Lathe, 'Lathe', 91, [])
+_register(LengthRangeRule, 'LengthRangeRule', 92, [])
+_register(LibraryRef, 'LibraryRef', 93, [])
+_register(Line, 'Line', 94, ['translate', 'rotate', 'tangent', 'get_extrusion_plane'])
+_register(LinearPattern, 'LinearPattern', 95, [])
+_register(LinearRelation, 'LinearRelation', 96, [])
+_register(Loft, 'Loft', 97, [])
+_register(Material, 'Material', 98, [])
+_register(MaterialOptions, 'MaterialOptions', 99, [])
+_register(MeshBody, 'MeshBody', 100, [])
+_register(Mirror, 'Mirror', 101, [])
+_register(MoveBody, 'MoveBody', 102, [])
+_register(MoveFace, 'MoveFace', 103, [])
+_register(MultiSectionSweep, 'MultiSectionSweep', 104, [])
+_register(OfTypeRule, 'OfTypeRule', 105, [])
+_register(Offset2D, 'Offset2D', 106, [])
+_register(OffsetFace, 'OffsetFace', 107, [])
+_register(OffsetSurface, 'OffsetSurface', 108, [])
+_register(OnFaceRule, 'OnFaceRule', 109, [])
+_register(Parallel, 'Parallel', 110, [])
+_register(ParallelToAxisRule, 'ParallelToAxisRule', 111, [])
+_register(Part, 'Part', 112, ['add_anchor', 'anchor', 'xy', 'yx', 'xz', 'zx', 'yz', 'zy', 'get_origin_planes', 'add_operation', 'add_operations', 'paint', 'translate', 'translate_x', 'translate_y', 'translate_z', 'rotate', 'to_dag', 'extrude', 'cut_extrude', 'revolve', 'fillet', 'chamfer', 'fillet_edges', 'chamfer_edges', 'chamfer_vertices', 'shell', 'linear_pattern', 'polar_pattern', 'curve_pattern', 'delete_bodies', 'keep_bodies'])
+_register(PartModifier, 'PartModifier', 113, [])
+_register(PartRoot, 'PartRoot', 114, [])
+_register(PartingLineDraft, 'PartingLineDraft', 115, [])
+_register(Perpendicular, 'Perpendicular', 116, [])
+_register(PinSlotJoint, 'PinSlotJoint', 117, ['resolve'])
+_register(PlanarJoint, 'PlanarJoint', 118, ['resolve'])
+_register(PlanarSurface, 'PlanarSurface', 119, [])
+_register(Plane, 'Plane', 120, ['get_parallel_plane', 'get_x_axis', 'get_y_axis', 'get_z_axis', 'get_angle_plane_from_axis'])
+_register(Point, 'Point', 121, ['midpoint', 'distance_between_points', 'translate', 'rotate'])
+_register(Point3D, 'Point3D', 122, [])
+_register(PointOnLine, 'PointOnLine', 123, [])
+_register(PolarPattern, 'PolarPattern', 124, [])
+_register(Polygon, 'Polygon', 125, ['translate', 'rotate', 'from_points'])
+_register(Polyline, 'Polyline', 126, [])
+_register(Project, 'Project', 127, [])
+_register(ProjectedCurve, 'ProjectedCurve', 128, [])
+_register(ProjectedEdges, 'ProjectedEdges', 129, [])
+_register(RackPinionRelation, 'RackPinionRelation', 130, [])
+_register(Radius, 'Radius', 131, [])
+_register(RadiusArc, 'RadiusArc', 132, [])
+_register(RadiusRangeRule, 'RadiusRangeRule', 133, [])
+_register(Rectangle, 'Rectangle', 134, ['from_2_corners', 'from_2_points', 'from_center_and_sides'])
+_register(RectangleFrom2Points, 'RectangleFrom2Points', 135, [])
+_register(RectangleFromCenterAndSides, 'RectangleFromCenterAndSides', 136, [])
+_register(RectangleRounded, 'RectangleRounded', 137, [])
+_register(RegularPolygon, 'RegularPolygon', 138, [])
+_register(RevoluteJoint, 'RevoluteJoint', 139, ['set_angle', 'resolve'])
+_register(RevolvedSurface, 'RevolvedSurface', 140, [])
+_register(Rib, 'Rib', 141, [])
+_register(RigidJoint, 'RigidJoint', 142, ['resolve'])
+_register(Rip, 'Rip', 143, [])
+_register(RuledSurface, 'RuledSurface', 144, [])
+_register(SVGShape, 'SVGShape', 145, [])
+_register(SagittaArc, 'SagittaArc', 146, [])
+_register(Scale, 'Scale', 147, [])
+_register(ScrewJoint, 'ScrewJoint', 148, ['set_angle', 'resolve'])
+_register(ScrewRelation, 'ScrewRelation', 149, [])
+_register(Section, 'Section', 150, [])
+_register(SheetMetalBaseFlange, 'SheetMetalBaseFlange', 151, [])
+_register(SheetMetalBead, 'SheetMetalBead', 152, [])
+_register(SheetMetalBody, 'SheetMetalBody', 153, [])
+_register(SheetMetalClosedCorner, 'SheetMetalClosedCorner', 154, [])
+_register(SheetMetalContourFlange, 'SheetMetalContourFlange', 155, [])
+_register(SheetMetalCornerBreak, 'SheetMetalCornerBreak', 156, [])
+_register(SheetMetalCornerRelief, 'SheetMetalCornerRelief', 157, [])
+_register(SheetMetalCut, 'SheetMetalCut', 158, [])
+_register(SheetMetalDimple, 'SheetMetalDimple', 159, [])
+_register(SheetMetalEdgeFlange, 'SheetMetalEdgeFlange', 160, [])
+_register(SheetMetalExtrudedHole, 'SheetMetalExtrudedHole', 161, [])
+_register(SheetMetalFold, 'SheetMetalFold', 162, [])
+_register(SheetMetalFormTool, 'SheetMetalFormTool', 163, [])
+_register(SheetMetalFromSolid, 'SheetMetalFromSolid', 164, [])
+_register(SheetMetalHem, 'SheetMetalHem', 165, [])
+_register(SheetMetalJog, 'SheetMetalJog', 166, [])
+_register(SheetMetalLoftedBend, 'SheetMetalLoftedBend', 167, [])
+_register(SheetMetalMiterFlange, 'SheetMetalMiterFlange', 168, [])
+_register(SheetMetalSketchedBend, 'SheetMetalSketchedBend', 169, [])
+_register(SheetMetalTab, 'SheetMetalTab', 170, [])
+_register(SheetMetalToSolid, 'SheetMetalToSolid', 171, [])
+_register(Shell, 'Shell', 172, [])
+_register(Sketch, 'Sketch', 173, ['add_element', 'constrain'])
+_register(SliderJoint, 'SliderJoint', 174, ['set_offset', 'resolve'])
+_register(SlotCenterPoint, 'SlotCenterPoint', 175, [])
+_register(SlotCenterToCenter, 'SlotCenterToCenter', 176, [])
+_register(SlotOverall, 'SlotOverall', 177, [])
+_register(SortByRule, 'SortByRule', 178, [])
+_register(Sphere, 'Sphere', 179, [])
+_register(Spline, 'Spline', 180, ['translate', 'rotate'])
+_register(Spline3D, 'Spline3D', 181, [])
+_register(Split, 'Split', 182, [])
+_register(Square, 'Square', 183, ['from_center_and_side', 'get_points'])
+_register(SquareFromCenterAndSide, 'SquareFromCenterAndSide', 184, [])
+_register(Stitch, 'Stitch', 185, [])
+_register(StringParameter, 'StringParameter', 186, [])
+_register(SurfaceLoft, 'SurfaceLoft', 187, [])
+_register(Sweep, 'Sweep', 188, [])
+_register(Tangent, 'Tangent', 189, [])
+_register(TangentArc, 'TangentArc', 190, [])
+_register(TappedHole, 'TappedHole', 191, [])
+_register(Text, 'Text', 192, [])
+_register(TextOnPath, 'TextOnPath', 193, [])
+_register(Thicken, 'Thicken', 194, [])
+_register(Thread, 'Thread', 195, [])
+_register(ThreePointArc, 'ThreePointArc', 196, [])
+_register(Torus, 'Torus', 197, [])
+_register(Trace, 'Trace', 198, [])
+_register(Trapezoid, 'Trapezoid', 199, [])
+_register(Triangle, 'Triangle', 200, [])
+_register(Unfold, 'Unfold', 201, [])
+_register(VertexChamfer, 'VertexChamfer', 202, [])
+_register(Vertical, 'Vertical', 203, [])
+_register(VerticalDistance, 'VerticalDistance', 204, [])
+_register(Wedge, 'Wedge', 205, [])
+_register(Wrap, 'Wrap', 206, [])
 
 __all__ = [
     'BendPosition',
@@ -3567,6 +3595,8 @@ __all__ = [
     'Extrusion',
     'FaceFinder',
     'FeatureCapRef',
+    'FeatureFacesRef',
+    'FeatureSideRef',
     'FillSurface',
     'Fillet',
     'FilletPolyline',
@@ -3726,6 +3756,7 @@ __all__ = [
     'Path3D',
     'Shape2D',
     'SheetMetalOperation',
+    'SideElement',
     'SketchConstraint',
     'SolidOperation',
     'SurfaceOperation',

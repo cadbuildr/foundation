@@ -23,7 +23,7 @@ instead of guessing. Add or override a record with :func:`register_material`.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Collection, Dict, Optional, Tuple
 
 __all__ = [
@@ -61,6 +61,8 @@ class MaterialProperties:
     thermal_expansion: Optional[float] = None  # 1/K
     viscosity: Optional[float] = None  # Pa s (dynamic), fluids only
     keywords: Tuple[str, ...] = ()
+    friction: Optional[float] = None  # dry kinetic coefficient, same material
+    restitution: Optional[float] = None  # coefficient of restitution, same material
 
     def require(self, prop: str) -> float:
         """The value of ``prop``, or :class:`UnknownMaterial` when it is not recorded."""
@@ -198,6 +200,74 @@ _ALL = [
     _r("water", "Water", 998.2, thermal=(0.598, 4182.0, None), viscosity=1.002e-3, keywords=("water",)),
 ]
 # fmt: on
+
+# Contact properties for physics simulation (rigid-body simulators). Dry kinetic friction against the same material and restitution of
+# a ball dropped on a plate of the same material: nominal handbook figures
+# (Engineering ToolBox friction tables, Marks' Standard Handbook 3.2), to
+# simulate, not to certify. Families share one figure; ``None`` elsewhere.
+_STEELS = (
+    "a36",
+    "s235",
+    "s275",
+    "s355",
+    "a992",
+    "a500c",
+    "dc01",
+    "galvanized_steel",
+    "c45",
+    "42crmo4",
+    "4130",
+    "100cr6",
+    "11smnpb30",
+    "spring_steel",
+)
+_WOODS = (
+    "plywood_birch",
+    "pine",
+    "oak",
+    "beech",
+    "maple",
+    "ash",
+    "birch",
+    "walnut",
+    "osb",
+    "mdf",
+)
+_CONTACT: Dict[str, Tuple[Optional[float], Optional[float]]] = {
+    **{k: (0.57, 0.60) for k in _STEELS},
+    **{k: (0.42, 0.60) for k in ("stainless_304", "stainless_316", "stainless_301")},
+    "gjl250": (0.15, 0.50),
+    **{
+        k: (1.40, 0.50)
+        for k in (
+            "almg3",
+            "6061_t6",
+            "6082_t6",
+            "6063_t5",
+            "7075_t6",
+            "5052_h32",
+            "3003_h14",
+        )
+    },
+    **{k: (0.44, 0.50) for k in ("brass_cw614n", "brass_c260")},
+    "copper_c110": (1.00, 0.45),
+    "ptfe": (0.04, None),
+    "pom": (0.25, None),
+    "pa6": (0.25, None),
+    "uhmwpe": (0.20, None),
+    "glass": (0.40, 0.70),
+    **{k: (0.40, 0.50) for k in _WOODS},
+    "rubber": (1.00, 0.80),
+    "nbr_70": (1.00, 0.60),
+}
+_ALL = [
+    (
+        replace(m, friction=_CONTACT[m.key][0], restitution=_CONTACT[m.key][1])
+        if m.key in _CONTACT
+        else m
+    )
+    for m in _ALL
+]
 
 MATERIAL_LIBRARY: Dict[str, MaterialProperties] = {m.key: m for m in _ALL}
 

@@ -1,9 +1,25 @@
 """Interface.surface: a typed reference from an interface to the feature whose
 faces it stands for."""
 
-from cadbuildr.foundation import Part, Rectangle, Sketch, make_anchor
+import pytest
+
+from cadbuildr.foundation import (
+    Assembly,
+    Hole,
+    Part,
+    Point,
+    Rectangle,
+    Sketch,
+    make_anchor,
+)
+from cadbuildr.foundation.compute_functions import tf_in_component
 from cadbuildr.foundation.dag_utils import show_dag
-from cadbuildr.foundation.gen.models import CapEnd, FeatureCapRef
+from cadbuildr.foundation.gen.models import (
+    CapEnd,
+    FeatureCapRef,
+    FeatureFacesRef,
+    FeatureSideRef,
+)
 from cadbuildr.foundation.interfaces import PlaneFace
 
 
@@ -60,3 +76,52 @@ def test_reference_follows_the_feature_through_a_dimension_change():
         refs.append(feature_id)
     # The feature's id is a hash of its content: it changed, the edge followed.
     assert refs[0] != refs[1]
+
+
+def test_features_hand_out_their_surfaces():
+    part, pad, _ = _pad(10)
+    cap, sides, faces = pad.cap("start"), pad.sides(), pad.faces()
+    assert isinstance(cap, FeatureCapRef) and cap.end == CapEnd.START
+    assert pad.cap().end == CapEnd.END
+    assert isinstance(sides, FeatureSideRef) and sides.element is None
+    assert isinstance(faces, FeatureFacesRef) and faces.feature is pad
+    edge = pad.shape[0].lines[0]
+    assert pad.sides(edge).element is edge
+
+
+def test_on_makes_the_anchor_for_the_surface():
+    part, pad, _ = _pad(10)
+    top = part.add_interface(PlaneFace(), on=pad.cap("end"), name="seat")
+    bottom = part.add_interface(PlaneFace(), on=pad.cap("start"), name="foot")
+    wall = part.add_interface(PlaneFace(), on=pad.sides(), name="wall")
+    assert part.interface("seat") is top and top.surface.feature is pad
+    # A cap anchor sits on the cap plane with +Z out of the body.
+    for node, height, out in ((top, 10.0, 1.0), (bottom, 0.0, -1.0)):
+        position, (w, x, y, z) = tf_in_component(node.anchor.frame, part)
+        assert position == pytest.approx((0, 0, height))
+        assert 1 - 2 * (x * x + y * y) == pytest.approx(
+            out
+        )  # +Z of the anchor, along Z
+    assert tf_in_component(wall.anchor.frame, part)[0] == pytest.approx((0, 0, 0))
+    with pytest.raises(TypeError, match="on= takes name="):
+        part.add_interface(PlaneFace(), on=pad.cap())
+
+
+def test_surface_of_a_hole_points_at_the_extrusion_it_becomes():
+    part, pad, _ = _pad(10)
+    hole = Hole(Point(Sketch(part.xy()), 5, 0), 2, 10)
+    part.add_operation(hole)
+    part.add_interface(PlaneFace(), on=hole.faces(), name="bore")
+    dag = show_dag(part)
+    ((_, ref),) = _nodes(dag, "FeatureFacesRef").items()
+    part_node = dag["DAG"][dag["rootNodeId"]]
+    assert ref["deps"]["feature"] in part_node["deps"]["operations"]
+    assert not _nodes(dag, "Hole")
+
+
+def test_expose_carries_the_surface():
+    part, pad, _ = _pad(10)
+    node = part.add_interface(PlaneFace(), on=pad.cap("end"), name="seat")
+    assembly = Assembly()
+    assembly.add_component(part)
+    assert assembly.expose(node, as_="top").surface is node.surface

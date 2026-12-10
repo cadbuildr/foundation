@@ -119,7 +119,9 @@ _MIN_PYTHON = {"ops": (3, 11), "assembly": (3, 12)}
 def test_extern_cases_match_python(group):
     need = _MIN_PYTHON.get(group, (3, 0))
     if sys.version_info < need:
-        pytest.skip(f"{group} hashes were recorded on Python 3.12; needs {need[0]}.{need[1]}+")
+        pytest.skip(
+            f"{group} hashes were recorded on Python 3.12; needs {need[0]}.{need[1]}+"
+        )
     # The child sees this interpreter's import path.
     env = dict(os.environ, PYTHONHASHSEED="0", PYTHONPATH=os.pathsep.join(sys.path))
     env.pop("CADBUILDR_WITH_SOURCE", None)

@@ -14,14 +14,32 @@ from __future__ import annotations
 
 import json
 import math
-from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple, Union
+from typing import (
+    Any,
+    Callable,
+    Dict,
+    Iterable,
+    List,
+    Optional,
+    Sequence,
+    Tuple,
+    Union,
+    get_args,
+)
 
 from ..gen.models import (
     Anchor,
     Assembly,
     BoolParameter,
+    CapEnd,
     Connection,
+    Extrusion,
+    FeatureCapRef,
+    FeatureFacesRef,
+    FeatureSideRef,
     FloatParameter,
+    Frame,
+    Operation,
     Part,
     StringParameter,
 )
@@ -101,6 +119,49 @@ setattr(InterfaceNode, "iname", property(_name_of))
 setattr(InterfaceNode, "label", property(_label))
 
 
+def _cap(self: Any, end: Any = "end") -> FeatureCapRef:
+    """The ``"start"`` or ``"end"`` cap of this feature, as a surface reference."""
+    return FeatureCapRef(
+        self, end if isinstance(end, CapEnd) else CapEnd[str(end).upper()]
+    )
+
+
+for _cls in get_args(Operation):
+    setattr(_cls, "cap", _cap)
+    setattr(_cls, "sides", lambda self, element=None: FeatureSideRef(self, element))
+    setattr(_cls, "faces", lambda self, plane=None: FeatureFacesRef(self, plane))
+
+
+def _surface_anchor(name: str, surface: Any) -> Anchor:
+    """An anchor for the interface on ``surface``: on the cap plane with +Z out
+    of the body for the cap of an extrusion, else on the feature's sketch plane
+    (at the part origin for a feature that has none, a fillet)."""
+    feature = getattr(surface, "feature", None)
+    sketch = getattr(feature, "sketch", None)
+    frame, quaternion = None, [1.0, 0.0, 0.0, 0.0]
+    if isinstance(surface, FeatureCapRef) and isinstance(feature, Extrusion):
+        far = surface.end == CapEnd.END
+        frame = (feature.end_face_plane() if far else feature.start_face_plane()).frame
+        if (feature.end.value >= feature.start.value) != far:
+            quaternion = [0.0, 1.0, 0.0, 0.0]  # half a turn about X: +Z outwards
+    elif sketch is not None:
+        frame = sketch.plane.frame
+    if frame is None:
+        from ..helpers import make_anchor
+
+        return make_anchor(name)
+    return Anchor(
+        frame=Frame(
+            top_frame=frame,
+            name=StringParameter(value=f"anchor_{name}_frame"),
+            display=BoolParameter(value=False),
+            position=[0.0, 0.0, 0.0],
+            quaternion=quaternion,
+        ),
+        name=StringParameter(value=name),
+    )
+
+
 def _add_interface(
     self: Any,
     interface: Interface,
@@ -110,19 +171,35 @@ def _add_interface(
     required: bool = False,
     role: Optional[str] = None,
     surface: Any = None,
+    on: Any = None,
+    name: Optional[str] = None,
 ) -> InterfaceNode:
     """Bind ``interface`` to ``anchor`` (an Anchor, or the name of one of this
     component's anchors). The interface is named after its anchor.
 
     ``surface``: the faces of the body the interface stands for, as a surface
-    reference (``FeatureCapRef(extrusion, CapEnd.END)``); exporters hand them
-    over under the interface name."""
+    reference (``pad.cap("end")``, ``duct.sides()``, ``hole.faces()``);
+    exporters hand them over under the interface name.
+
+    ``on=surface, name=...`` instead of an anchor: the anchor is made for the
+    surface (see ``_surface_anchor``)."""
     if not isinstance(interface, Interface):
         raise TypeError(
             f"add_interface: expected a cadbuildr.foundation.interfaces type, got {interface!r}"
         )
+    if on is not None:
+        if anchor is not None or surface is not None or not name:
+            raise TypeError("add_interface: on= takes name= and no anchor or surface=")
+        surface, anchor = on, _surface_anchor(name, on)
     if anchor is None:
-        raise TypeError("add_interface: pass the anchor (or its name)")
+        raise TypeError(
+            "add_interface: pass the anchor (or its name), or on= and name="
+        )
+    if getattr(surface, "feature", None) is not None:
+        # The part holds the expanded feature (a Hole is an Extrusion there).
+        from ..compute_functions import _fully_expand_operation
+
+        surface.feature = _fully_expand_operation(surface.feature)
     if isinstance(anchor, str):
         anchor = self.anchor(anchor)
     if not any(a is anchor for a in self.anchors):
@@ -519,7 +596,8 @@ def _expose(
 ) -> InterfaceNode:
     """Re-export a sub-component's interface as this assembly's own, on an
     assembly anchor ``as_`` at the same pose (an existing anchor of that name
-    is reused). Parents then connect the assembly by it."""
+    is reused), with the surface it stands for. Parents then connect the
+    assembly by it."""
     from ..compute_functions import tf_in_component
     from ..helpers import make_anchor
 
@@ -537,7 +615,14 @@ def _expose(
         anchor = existing
     else:
         anchor = self.add_anchor(make_anchor(name, t, q))
-    return _add_interface(self, spec_of(node), anchor, group=group, required=required)
+    return _add_interface(
+        self,
+        spec_of(node),
+        anchor,
+        group=group,
+        required=required,
+        surface=node.surface,
+    )
 
 
 _GROUND_DOC = """Fix the first component; connect the rest to it.

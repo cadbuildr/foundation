@@ -8,6 +8,7 @@ SDK and the agent all read.
 
 from __future__ import annotations
 
+import contextlib
 import dataclasses
 import importlib
 import inspect
@@ -627,7 +628,11 @@ def discover(import_root: str, errors: Optional[List[str]] = None) -> List[Libra
             if info.name in sys.modules:
                 continue
             try:
-                importlib.import_module(info.name)
+                # A module that prints on import (an example calling show())
+                # must not write into the caller's stdout: the library CLI
+                # answers in JSON there.
+                with contextlib.redirect_stdout(sys.stderr):
+                    importlib.import_module(info.name)
             except Exception as exc:  # a broken module must not hide the rest
                 if errors is not None:
                     errors.append(f"{info.name}: {type(exc).__name__}: {exc}")
@@ -742,8 +747,16 @@ def get_manifest(
 ) -> Dict[str, Any]:
     """The ``cadbuildr.library-manifest/1`` document of one library."""
     errs: List[str] = [] if errors is None else errors
-    lib_items = discover(import_root, errs)
     info = library_info(import_root)
+    # A library may hold sub-libraries (``stdlib`` -> ``stdlib.piping``).
+    # Their items carry explicit ids ``<lib>.<sub>:<Class>`` and are listed
+    # by the sub-library's own manifest, not again under the root (without
+    # entry points, in source trees and web-archive loads, discovery finds
+    # them under the root's import path too).
+    nested = info["id"] + "."
+    lib_items = [
+        i for i in discover(import_root, errs) if not i.id.startswith(nested)
+    ]
     root = sys.modules[import_root]
     tab = getattr(root, "LIBRARY_TAB", None) or humanize(info["id"].replace("-", "_"))
     manifest: Dict[str, Any] = {
