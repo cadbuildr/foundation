@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.2
+
+Released 2026-12-13. Running a design with `python file.py` outside the Prototype app or the Playground.
+
+**Fixes**
+- Check warnings print once per distinct issue. When several instances of a part raise the same check, the line gives the count: `check: warning vendor.block.release (4 parts): ...`. The DAG still carries every issue, so the viewer marks each part.
+- `show()` with no viewer running no longer ends in `Error: Could not connect to broker`. It says that the model built and nothing displayed it, then gives the next step: open the folder in the CADbuildr Prototype app (or, if the app is already running, run the file there or through its MCP tool `run_python_file`), or start `cadbuildr-broker`. The message goes to stderr.
+- `CADBUILDR_SHOW=off` (also `0`, `false`, `no`) builds the model and prints the checks without contacting a viewer, for CI and scripts.
+
 ## 0.4.1
 
 Released 2026-12-09. Libraries keep pinning `cadbuildr-foundation>=0.3.0,<0.5.0`; a library that uses the new surface references pins `>=0.4.1`.

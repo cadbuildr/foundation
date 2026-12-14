@@ -1,8 +1,10 @@
 # CADbuildr Foundation
 
-## Summary
+Foundation is the Python library every [CADbuildr](https://cadbuildr.com) model is written in: CAD as code. A part is a Python class: sketches on planes, operations like extrusions and lathes, and assemblies made from parts. Because the model is code, it can be parametric, versioned in git, reused as a library, and written or edited by an AI agent.
 
-Schema-driven Python types for CAD modeling, generated from the `.fdn` Foundation schema and backed by the Rust node runtime (`rust/foundation-py`).
+Docs and tutorials: [documentation.cadbuildr.com/foundation](https://documentation.cadbuildr.com/foundation). Try it in the browser: [playground.cadbuildr.com](https://playground.cadbuildr.com).
+
+The node types are generated from the `.fdn` Foundation schema and backed by a Rust node runtime (`rust/foundation-py`).
 
 ## Install
 
@@ -32,31 +34,6 @@ print(len(dag["DAG"]), "nodes")
 CADbuildr viewer reads. A kernel in the same process can read it without JSON:
 see `cadbuildr.foundation.handoff` (used by `cadbuildr-castiron`).
 
-## Tags
-
-cad, python, foundation, schema
-
-## Status
-
-green
-
-## Guidelines
-
-- Keep generated code deterministic and reproducible across machines.
-- Avoid manual edits in generated modules; change the schema instead.
-- Keep public APIs stable and document migrations when needed.
-
-## Dependencies
-
-### Upstream
-
-- `rust/foundation-py` (`cadbuildr-foundation-core`, the node runtime)
-- the Foundation schema (`.fdn` files), compiled at generation time
-
-### Downstream
-
-- `cadbuildr-castiron` builds Foundation models with the IronStream kernel.
-
 ## Notes
 
 The node types are defined in the Foundation schema (`.fdn` files). `cadbuildr/foundation/gen/` and `rust/foundation-core/src/gen/` are generated from it: change the schema, not those files.
@@ -71,6 +48,8 @@ Every node class (`Part`, `Sketch`, `Circle`…) subclasses `cadbuildr.foundatio
 ## Local viewer and screenshots (broker)
 
 For interactive `show(...)` plus Hub viewer screenshots, use the local broker (`cadbuildr-broker`; its README has the setup).
+
+`show(...)` sends the model to a viewer: the CADbuildr Prototype app when you run the file there, else the broker on `localhost:5050`. With neither running it prints these options to stderr and returns `None`. Set `CADBUILDR_SHOW=off` to build and print the checks without a viewer (CI, scripts).
 
 **Python helpers** (from the installed Foundation package):
 

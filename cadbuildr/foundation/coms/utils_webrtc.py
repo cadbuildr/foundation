@@ -1,4 +1,6 @@
 import json
+import socket
+import sys
 import time
 from typing import Any, Dict, Optional
 
@@ -13,6 +15,40 @@ except ImportError:
 # Global configuration for broker URL
 BROKER_URL = "http://localhost:5050/send"
 _RECORDED_REQUEST_IDS: list[str] = []
+
+# The CADbuildr Prototype app's local MCP server (same default as `cadbuildr mcp`).
+PROTOTYPE_MCP_PORT = 48317
+
+
+def _prototype_app_running(timeout: float = 0.2) -> bool:
+    """True when something listens on the Prototype app's local MCP port."""
+    try:
+        with socket.create_connection(("127.0.0.1", PROTOTYPE_MCP_PORT), timeout):
+            return True
+    except OSError:
+        return False
+
+
+def no_viewer_message() -> str:
+    """What to do when ``show()`` finds no viewer: the model built, but
+    nothing displays it. One block, next steps only, no stack trace."""
+    if _prototype_app_running():
+        first = (
+            "The CADbuildr Prototype app is running: open this folder in it and "
+            "run the file there (or call its MCP tool run_python_file)."
+        )
+    else:
+        first = (
+            "Open this folder in the CADbuildr Prototype app and run the file "
+            "there (https://cadbuildr.com/downloads)."
+        )
+    return (
+        f"show(): no viewer is running at {BROKER_URL}, so nothing was displayed "
+        "(the model built fine).\n"
+        f"  - {first}\n"
+        "  - Or start a browser viewer: pip install cadbuildr-broker && cadbuildr-broker\n"
+        "  Set CADBUILDR_SHOW=off to build and check without a viewer."
+    )
 
 
 def create_dag_message(
@@ -84,12 +120,8 @@ def show_ext(dag: Any, request_id: Optional[str] = None) -> Optional[str]:
             print(f"Warning: Broker responded with status {response.status_code}")
             return None
 
-    except requests.exceptions.ConnectionError:
-        print(f"Error: Could not connect to broker at {BROKER_URL}")
-        print("Make sure the broker is running: cadbuildr-broker")
-        return None
-    except requests.exceptions.Timeout:
-        print(f"Error: Timeout connecting to broker at {BROKER_URL}")
+    except (requests.exceptions.ConnectionError, requests.exceptions.Timeout):
+        print(no_viewer_message(), file=sys.stderr)
         return None
     except Exception as e:
         print(f"Error sending to broker: {e}")

@@ -1,7 +1,9 @@
 [project]
+keywords = ["cadbuildr", "cad", "cad-as-code", "parametric-cad", "3d-modeling"]
+classifiers = ["Intended Audience :: Developers", "Intended Audience :: Manufacturing", "Programming Language :: Python :: 3", "Topic :: Multimedia :: Graphics :: 3D Modeling", "Topic :: Scientific/Engineering"]
 name = "cadbuildr-foundation"
-version = "0.4.1"
-description = "Foundation library for CADbuildr - Core types for parametric CAD"
+version = "0.4.2"
+description = "CADbuildr Foundation: the Python library for CAD as code. A part is a Python class: sketches on planes, operations like extrusions and lathes, assemblies made from parts"
 readme = "README.md"
 requires-python = ">=3.10.0,<4.0.0"
 license = { text = "MIT" }
@@ -39,3 +41,9 @@ manifest-path = "rust/foundation-py/Cargo.toml"
 module-name = "cadbuildr_foundation_core"
 python-packages = ["cadbuildr"]
 features = ["pyo3/extension-module"]
+
+[project.urls]
+Homepage = "https://cadbuildr.com"
+Documentation = "https://documentation.cadbuildr.com"
+Repository = "https://github.com/cadbuildr/foundation"
+Changelog = "https://github.com/cadbuildr/foundation/blob/master/CHANGELOG.md"

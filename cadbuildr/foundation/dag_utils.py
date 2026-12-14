@@ -1,5 +1,6 @@
 """Utilities for creating and formatting DAG structures from Foundation nodes."""
 
+import os
 from typing import Any, Dict, List, Optional
 
 from cadbuildr.foundation.constants import DEFAULT_TYPE_REGISTRY
@@ -94,17 +95,36 @@ def _show_dag(
 
 
 def report_checks(checks: Optional[List[Dict[str, Any]]]) -> None:
-    """Print ``assembly.check()`` issues to the run output (one line each,
-    ``check: <severity> <code>: <message>``); info lines are skipped."""
+    """Print ``assembly.check()`` issues to the run output, one line per
+    distinct issue (``check: <severity> <code>: <message>``); info lines are
+    skipped. An issue raised the same way by several instances of a part
+    (four copies of one vendor block) is printed once, with the number of
+    parts: ``check: warning vendor.x.release (4 parts): ...``. The DAG keeps
+    every issue, so the viewer still marks each part."""
     import sys
 
+    grouped: Dict[tuple, List[Any]] = {}
     for issue in checks or []:
         if issue.get("severity") == "info":
             continue
-        fix = f" (fix: {issue['fix']})" if issue.get("fix") else ""
-        sys.stdout.write(
-            f"check: {issue['severity']} {issue['code']}: {issue['message']}{fix}\n"
+        key = (
+            issue.get("severity"),
+            issue.get("code"),
+            issue.get("message"),
+            issue.get("fix"),
         )
+        grouped.setdefault(key, []).append(issue)
+    for (severity, code, message, fix), issues in grouped.items():
+        where = f" ({len(issues)} parts)" if len(issues) > 1 else ""
+        fix_text = f" (fix: {fix})" if fix else ""
+        sys.stdout.write(f"check: {severity} {code}{where}: {message}{fix_text}\n")
+
+
+def _show_disabled() -> bool:
+    """``CADBUILDR_SHOW=off`` (or ``0`` / ``false`` / ``no``): build the
+    DAG and print the checks, but send nothing to a viewer."""
+    value = os.environ.get("CADBUILDR_SHOW", "").strip().lower()
+    return value in {"off", "0", "false", "no"}
 
 
 def show(
@@ -213,11 +233,12 @@ def show(
                                 print("=" * 80)
                                 raise ValueError(error_msg)
 
+        if _show_disabled():
+            return None
         request_id = show_ext(dag)
         return request_id
     except Exception as e:
         print(f"Error showing object: {e}")
-        print("Make sure requests is installed: pip install requests")
         return None
 
 

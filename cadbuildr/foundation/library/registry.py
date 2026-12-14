@@ -57,7 +57,7 @@ _REGISTRY: Dict[tuple, "LibraryItem"] = {}
 # --------------------------------------------------------------------------- #
 
 # Namespace packages whose sub-packages are each a library
-# (cadbuildr.stdlib, cadbuildr_projects.sesame_robot).
+# (cadbuildr.stdlib, cadbuildr_projects.lego).
 _NAMESPACES = ("cadbuildr", "cadbuildr_projects")
 
 
