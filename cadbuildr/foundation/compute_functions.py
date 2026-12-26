@@ -2544,6 +2544,8 @@ def add_component_method(
     """
     if tf is not None and (at is not None or rot_deg is not None):
         raise TypeError("add_component: pass either tf= or at=/rot_deg=, not both")
+    if isinstance(component, (Part, Assembly)):
+        component = _unplaced(component)
     component_root = _convert_component_to_root(
         component,
         parent_frame=inst.frame,
@@ -2564,6 +2566,34 @@ def add_component_method(
         # instead of silently double-placing it.
         object.__setattr__(component, _PLACED_IN_ATTR, inst)
     return True
+
+
+_UNPLACED_POSE_ATTR = "_unplaced_pose"
+
+
+def _unplaced(component: Part | Assembly) -> Part | Assembly:
+    """``component`` itself the first time it is placed, else a fresh copy of it
+    as it was before that placement.
+
+    A Part is placed by moving its own frame, so placing the same object
+    again (``for p in holes: asm.add_component(screw, at=p)``) added every
+    ``at`` onto one shared frame, and the identical roots merged into one part
+    metres away. Each placement now gets its own instance.
+    """
+    if getattr(component, _PLACED_IN_ATTR, None) is None:
+        frame = component.frame
+        pose = (list(frame.position), list(frame.quaternion))
+        object.__setattr__(component, _UNPLACED_POSE_ATTR, pose)
+        return component
+    from .assembly_patterns import _fresh_copy
+
+    clone, _ = _fresh_copy(component)
+    # Placed by a joint, which overwrites the pose: start from the identity.
+    position, quaternion = getattr(
+        component, _UNPLACED_POSE_ATTR, ([0.0, 0.0, 0.0], [1.0, 0.0, 0.0, 0.0])
+    )
+    clone.frame.position, clone.frame.quaternion = list(position), list(quaternion)
+    return clone
 
 
 def _apply_translation_to_root(component_root: Any, vector: Sequence[float]) -> None:

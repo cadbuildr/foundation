@@ -34,16 +34,36 @@ print(len(dag["DAG"]), "nodes")
 CADbuildr viewer reads. A kernel in the same process can read it without JSON:
 see `cadbuildr.foundation.handoff` (used by `cadbuildr-castiron`).
 
+## Compile to STEP / STL locally
+
+Foundation only defines the model; it makes no network calls to hosted
+services. To get geometry, compile in the same process with
+[`cadbuildr-castiron`](https://pypi.org/project/cadbuildr-castiron/) (the
+IronStream kernel):
+
+```bash
+pip install cadbuildr-castiron
+```
+
+```python
+import castiron
+
+manifest = castiron.compile(Plate(), format="step")  # or "stl"; no server, no key
+print(manifest.files)
+```
+
+The hosted kernel-api client (`KernelApiClient`) lives in
+[`cadbuildr-cli`](https://pypi.org/project/cadbuildr-cli/) 0.4.0 and later: `pip install
+"cadbuildr-cli>=0.4.0"`, then `from cadbuildr.cli.kernel_api import KernelApiClient`.
+`cadbuildr.foundation.KernelApiClient` and
+`cadbuildr.foundation.coms.kernel_api` still forward to it, with a
+`DeprecationWarning`, and will be removed in a later release.
+
 ## Notes
 
 The node types are defined in the Foundation schema (`.fdn` files). `cadbuildr/foundation/gen/` and `rust/foundation-core/src/gen/` are generated from it: change the schema, not those files.
 
 Every node class (`Part`, `Sketch`, `Circle`…) subclasses `cadbuildr.foundation._core.Model`, a Rust-backed class: fields live in the Rust core, reading one returns the object that was stored (list fields are live Python lists), derived fields are computed on first read, and `show_dag` converts in Rust. Subclassing, own attributes, mixins, monkeypatching, `model_fields`, `model_post_init`, `model_copy`, `copy` / `pickle` and `==` behave as with the former pydantic models (see `_core.py`). Externs not ported to Rust are Python functions registered in `cadbuildr.foundation.runtime`.
-
-## Kernel API Contract
-
-- Canonical render endpoint: `POST /v1/kernels/:kernel/render` with `format=json|stl|step`.
-- Foundation direct compile endpoint env: `CAD_COMPILE_API_BASE_URL`.
 
 ## Local viewer and screenshots (broker)
 

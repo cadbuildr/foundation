@@ -150,6 +150,31 @@ def test_posed_component_stays_live():
     assert len(_nodes(show_dag(asm), "Extrusion")) == before + 1
 
 
+def test_same_part_placed_twice_gives_two_instances():
+    # One Part object placed in a loop. Each placement used to add its
+    # `at` onto the part's one frame, so the copies merged into one part far away.
+    part = _block()
+    part.translate([0, 0, 5])
+    asm = Assembly()
+    for x in (100, 200, 300):
+        asm.add_component(part, at=(x, 0, 0))
+    positions = [c.frame.position for c in asm.components]
+    assert positions == [pytest.approx([x, 0, 5]) for x in (100, 200, 300)]
+    assert len(_nodes(show_dag(asm), "PartRoot")) == 3
+
+
+def test_same_subassembly_placed_twice_keeps_both():
+    sub = Assembly()
+    sub.add_component(_block(), at=(10, 0, 0))
+    asm = Assembly()
+    asm.add_component(sub, at=(0, 100, 0))
+    asm.add_component(sub, at=(0, 200, 0))
+    first, second = asm.components
+    for root, y in ((first, 100), (second, 200)):
+        t, _ = tf_relative_to_frame(root.components[0].frame, asm.frame)
+        assert t == pytest.approx([10, y, 0])
+
+
 def test_ground_at_pose_places_anchor_there():
     part = _block()
     asm = Assembly()

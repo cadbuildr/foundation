@@ -2,7 +2,7 @@
 keywords = ["cadbuildr", "cad", "cad-as-code", "parametric-cad", "3d-modeling"]
 classifiers = ["Intended Audience :: Developers", "Intended Audience :: Manufacturing", "Programming Language :: Python :: 3", "Topic :: Multimedia :: Graphics :: 3D Modeling", "Topic :: Scientific/Engineering"]
 name = "cadbuildr-foundation"
-version = "0.4.2"
+version = "0.4.3"
 description = "CADbuildr Foundation: the Python library for CAD as code. A part is a Python class: sketches on planes, operations like extrusions and lathes, assemblies made from parts"
 readme = "README.md"
 requires-python = ">=3.10.0,<4.0.0"
@@ -12,13 +12,19 @@ authors = [
 ]
 dependencies = [
     "requests>=2.31.0,<3.0.0",
-    "numpy>=2.2.6,<3.0.0",
+    "numpy>=2.0,<3.0.0",
+    # library/sources.py reads pyproject.toml; tomllib is stdlib from 3.11.
+    "tomli>=2.0.0; python_version < '3.11'",
 ]
 
 [project.optional-dependencies]
 # check_interference(exact=True): mesh booleans on the real solids.
 exact = [
     "manifold3d>=3.0.0,<4.0.0",
+]
+# The hosted kernel-api client that coms/kernel_api.py forwards to until it is removed.
+kernel-api = [
+    "cadbuildr-cli>=0.4.0,<0.5.0",
 ]
 # Kept for compatibility: the Rust core is now a regular dependency.
 rust = []
@@ -47,3 +53,6 @@ Homepage = "https://cadbuildr.com"
 Documentation = "https://documentation.cadbuildr.com"
 Repository = "https://github.com/cadbuildr/foundation"
 Changelog = "https://github.com/cadbuildr/foundation/blob/master/CHANGELOG.md"
+
+[tool.uv.sources]
+cadbuildr-cli = { git = "https://github.com/cadbuildr/cli", tag = "v0.4.0" }

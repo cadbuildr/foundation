@@ -131,22 +131,21 @@ def test_extrusion_added_after_add_joint_reaches_dag():
     assert _part_root_op_counts(show_dag(assembly)) == [2, 2]
 
 
-def test_same_part_added_twice_both_instances_get_late_cut():
+def test_same_part_added_twice_copies_it_at_placement():
+    # Two placements need two frames: the second one places a copy of
+    # the part as it is then. A late edit reaches the first placement only.
     part = _block()
+    _cut(part)
     assembly = Assembly()
-    assembly.add_component(part)
-    assembly.add_component(part)
+    assembly.add_component(part, at=(0, 0, 0))
+    assembly.add_component(part, at=(50, 0, 0))
 
     _cut(part)
 
     roots = assembly.components
-    assert len(roots) == 2
-    assert all(len(r.operations) == 2 for r in roots)
-    dag = show_dag(assembly)
-    assert _has_cut(dag)
-    assembly_node = _nodes(dag, "AssemblyRoot")[dag["rootNodeId"]]
-    for child_id in assembly_node["deps"]["components"]:
-        assert len(dag["DAG"][child_id]["deps"]["operations"]) == 2
+    assert [len(r.operations) for r in roots] == [3, 2]
+    assert roots[0].frame is not roots[1].frame
+    assert _part_root_op_counts(show_dag(assembly)) == [2, 3]
 
 
 def test_nested_assembly_late_cut_on_inner_part():

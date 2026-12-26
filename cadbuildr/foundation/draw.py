@@ -2,7 +2,6 @@
 
 import math
 from typing import TYPE_CHECKING, List
-import numpy as np
 
 if TYPE_CHECKING:
     from .gen.models import (
@@ -15,7 +14,15 @@ if TYPE_CHECKING:
         CustomClosedShape,
     )
 
-from .gen.models import Point, Line, Arc, Spline, Polygon, CustomClosedShape
+from .gen.models import (
+    Point,
+    Line,
+    Arc,
+    Spline,
+    Polygon,
+    CustomClosedShape,
+    TangentArc,
+)
 
 
 class Draw:
@@ -29,6 +36,7 @@ class Draw:
         self.point_idx = 0
         self.points: List[Point] = []
         self.primitives: List[Line | Arc | Spline] = []
+        self._closed = False
 
     def reset(self) -> None:
         self.x = 0.0
@@ -37,6 +45,23 @@ class Draw:
         self.point_idx = 0
         self.points = []
         self.primitives = []
+        self._closed = False
+
+    def _start_segment(self) -> None:
+        """Make sure the segment about to be drawn has a start point.
+
+        The first segment after a close starts a new outline at the current
+        position. The closed outline is kept until then, so closing twice
+        returns the same shape.
+        """
+        if self._closed:
+            # New lists: the caller may still hold the closed outline's.
+            self.points = []
+            self.primitives = []
+            self.point_added = False
+            self._closed = False
+        if not self.point_added:
+            self.add_point()
 
     def move_to(self, x: float, y: float) -> None:
         """Move to absolute position"""
@@ -67,8 +92,7 @@ class Draw:
 
     def line_to(self, x: float, y: float) -> None:
         """Draw a line to absolute position (x, y)."""
-        if not self.point_added:
-            self.add_point()
+        self._start_segment()
         self.x = x
         self.y = y
         self.add_point()
@@ -78,8 +102,7 @@ class Draw:
 
     def line(self, dx: float, dy: float) -> None:
         """Draw a line with relative move (dx, dy)."""
-        if not self.point_added:
-            self.add_point()
+        self._start_segment()
         self.x += dx
         self.y += dy
         self.add_point()
@@ -89,8 +112,7 @@ class Draw:
 
     def arc_to(self, x: float, y: float, radius: float) -> None:
         """Draw arc to absolute position (x, y) with given radius"""
-        if not self.point_added:
-            self.add_point()
+        self._start_segment()
         self.x = x
         self.y = y
         self.add_point()
@@ -108,8 +130,7 @@ class Draw:
 
     def arc(self, dx: float, dy: float, radius: float) -> None:
         """Draw arc with relative movement (dx, dy) and given radius"""
-        if not self.point_added:
-            self.add_point()
+        self._start_segment()
         self.x += dx
         self.y += dy
         self.add_point()
@@ -144,7 +165,9 @@ class Draw:
             self.points[0], self.points[-1]
         ):
             lines.append(Line(self.points[-1], self.points[0]))
-        return Polygon(lines)
+        polygon = Polygon(lines)
+        self._closed = True
+        return polygon
 
     def get_closed_shape(self) -> CustomClosedShape:
         """Return a closed shape using the primitives and closes it with a line if needed."""
@@ -153,10 +176,16 @@ class Draw:
             self.points[0], self.points[-1]
         ):
             primitives.append(Line(self.points[-1], self.points[0]))
-        return CustomClosedShape(primitives)
+        shape = CustomClosedShape(primitives)
+        self._closed = True
+        return shape
 
     def close(self) -> CustomClosedShape:
-        """Close the current drawing and return a CustomClosedShape."""
+        """Close the current outline and return a CustomClosedShape.
+
+        The next segment drawn starts a new outline, so one sketch can hold a
+        plate and its holes.
+        """
         return self.get_closed_shape()
 
     def close_with_mirror(self) -> CustomClosedShape:
@@ -179,7 +208,9 @@ class Draw:
 
         all_primitives = self.primitives + mirrored_primitives[::-1]
 
-        return CustomClosedShape(all_primitives)
+        shape = CustomClosedShape(all_primitives)
+        self._closed = True
+        return shape
 
     def tangent_arc(self, dx: float, dy: float) -> None:
         """Draw an arc tangentially to the last primitive, relative move."""
@@ -187,8 +218,7 @@ class Draw:
 
     def tangent_arc_to(self, x: float, y: float) -> None:
         """Draw an arc tangentially to the last primitive, ending at (x, y)."""
-        if not self.point_added:
-            self.add_point()
+        self._start_segment()
 
         if len(self.primitives) == 0:
             raise ValueError("No previous primitive to draw tangent arc from")
@@ -207,101 +237,15 @@ class Draw:
         tangent_vector = last_prim.tangent()
         if tangent_vector is None:
             raise ValueError("Failed to compute tangent for last primitive")
-        tangent_unit_vector = np.asarray(tangent_vector, dtype=float)
-        bisector_line = self._calculate_perpendicular_bisector(p1, p2)
-        perpendicular_line_through_p1 = self._calculate_perpendicular_line(
-            p1, tangent_unit_vector
-        )
-
-        # Calculate intersection
-        center = self._line_intersection(bisector_line, perpendicular_line_through_p1)
-
-        if center is None:
+        tx, ty = (float(v) for v in tangent_vector)
+        if abs(tx * (p2.y.value - p1.y.value) - ty * (p2.x.value - p1.x.value)) < 1e-12:
             raise ValueError("Cannot determine the center of the arc")
 
-        # Calculate angles from the center to p1 and p2
-        angle1 = math.atan2(p1.y.value - center.y.value, p1.x.value - center.x.value)
-        angle2 = math.atan2(p2.y.value - center.y.value, p2.x.value - center.x.value)
-
-        # Normalize the angular difference to be between -π and π
-        delta_angle = (angle2 - angle1 + math.pi) % (2 * math.pi) - math.pi
-
-        mid_angle = angle1 + delta_angle / 2
-
-        mid_radius = math.sqrt(
-            (p1.x.value - center.x.value) ** 2 + (p1.y.value - center.y.value) ** 2
-        )
-        mid_x = center.x.value + mid_radius * math.cos(mid_angle)
-        mid_y = center.y.value + mid_radius * math.sin(mid_angle)
-        intermediate_point = Point(self.sketch, mid_x, mid_y)
-
-        arc = Arc(p1, intermediate_point, p2)
+        # TangentArc picks the sweep from the tangent, so arcs over 180° go
+        # the long way round instead of collapsing to the short complement.
+        arc = TangentArc(p1=p1, p3=p2, tangent=Point(self.sketch, tx, ty)).expand()
 
         self._update_state_after_arc(p2, arc)
-
-    def _calculate_perpendicular_bisector(self, p1: Point, p2: Point) -> Line:
-        """Calculate the perpendicular bisector of the line segment connecting p1 and p2."""
-        midpoint_x = (p1.x.value + p2.x.value) / 2
-        midpoint_y = (p1.y.value + p2.y.value) / 2
-        midpoint = Point(self.sketch, midpoint_x, midpoint_y)
-
-        # Calculate the direction vector of the line p1 -> p2
-        dx = p2.x.value - p1.x.value
-        dy = p2.y.value - p1.y.value
-
-        # Calculate the length of the direction vector
-        length = math.sqrt(dx**2 + dy**2)
-        if length == 0:
-            raise ValueError("The length of the direction vector is zero")
-
-        # Calculate the unit vector perpendicular to the direction vector
-        unit_perpendicular = np.array([-dy / length, dx / length])
-
-        # Create the perpendicular bisector line
-        bisector_line = Line(
-            midpoint,
-            Point(
-                self.sketch,
-                midpoint_x + unit_perpendicular[0],
-                midpoint_y + unit_perpendicular[1],
-            ),
-        )
-
-        return bisector_line
-
-    def _calculate_perpendicular_line(
-        self, point: Point, tangent_unit_vector: np.ndarray
-    ) -> Line:
-        """Calculate the line perpendicular to the tangent vector passing through the given point."""
-        return Line(
-            point,
-            Point(
-                self.sketch,
-                point.x.value - tangent_unit_vector[1],
-                point.y.value + tangent_unit_vector[0],
-            ),
-        )
-
-    def _line_intersection(self, line1: Line, line2: Line) -> "Point | None":
-        """Calculate the intersection point of two lines."""
-        p1, p2 = line1.p1, line1.p2
-        p3, p4 = line2.p1, line2.p2
-
-        x1, y1 = p1.x.value, p1.y.value
-        x2, y2 = p2.x.value, p2.y.value
-        x3, y3 = p3.x.value, p3.y.value
-        x4, y4 = p4.x.value, p4.y.value
-
-        denom = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4)
-        if abs(denom) < 1e-10:
-            return None  # Lines are parallel
-
-        t = ((x1 - x3) * (y3 - y4) - (y1 - y3) * (x3 - x4)) / denom
-
-        ix = x1 + t * (x2 - x1)
-        iy = y1 + t * (y2 - y1)
-
-        return Point(self.sketch, ix, iy)
 
     def _update_state_after_arc(self, end_point: Point, arc: Arc):
         """Update the state after creating an arc."""
@@ -317,8 +261,7 @@ class Draw:
 
     def rounded_corner_then_line_to(self, x: float, y: float, radius: float) -> None:
         """Draw a rounded corner followed by a line, ending at (x, y)."""
-        if not self.point_added:
-            self.add_point()
+        self._start_segment()
         if len(self.primitives) == 0:
             raise ValueError("No previous line to round the corner of")
 

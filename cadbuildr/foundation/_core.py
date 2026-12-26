@@ -252,6 +252,8 @@ class Model(native.Node):  # type: ignore[misc]
         """Deep copy without ``copy._reconstruct``: as few stack frames per
         nested node as pydantic used, so long chains (bracelet links,
         sketch paths) don't hit the recursion limit."""
+        if not memo:  # the copy starts here: the core walks the whole graph
+            return native.deep_copy_node(self, memo)
         rebuild, args, (fields, attrs) = self.__reduce__()
         new = rebuild(*args)
         memo[id(self)] = new

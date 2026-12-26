@@ -24,6 +24,7 @@ from cadbuildr.foundation.gen.models import FloatParameter
 def _sketch():
     class _P(Part):
         pass
+
     return Sketch(_P().xy())
 
 
@@ -84,7 +85,9 @@ def test_tangent_arc_chord_collinear_tangent_falls_back_to_chord_midpoint():
     arc whose midpoint equals the chord midpoint."""
     s = _sketch()
     arc = TangentArc(
-        p1=Point(s, 0, 0), p3=Point(s, 10, 0), tangent=Point(s, 1, 0),
+        p1=Point(s, 0, 0),
+        p3=Point(s, 10, 0),
+        tangent=Point(s, 1, 0),
     ).expand()
     assert math.isclose(arc.p2.x.value, 5.0, abs_tol=1e-9)
     assert math.isclose(arc.p2.y.value, 0.0, abs_tol=1e-9)
@@ -97,7 +100,8 @@ def test_jern_arc_180deg_sweep_with_x_tangent_lands_on_y_axis():
     start = Point(s, 0, 0)
     tangent = Point(s, 1, 0)
     arc = JernArc(
-        start=start, tangent=tangent,
+        start=start,
+        tangent=tangent,
         radius=FloatParameter(value=5.0),
         arc_size_deg=FloatParameter(value=180.0),
     ).expand()
@@ -111,9 +115,27 @@ def test_jern_arc_quarter_sweep():
     """JernArc(start=(0,0), tangent=(1,0), r=5, 90°) ends at (5, 5)."""
     s = _sketch()
     arc = JernArc(
-        start=Point(s, 0, 0), tangent=Point(s, 1, 0),
+        start=Point(s, 0, 0),
+        tangent=Point(s, 1, 0),
         radius=FloatParameter(value=5.0),
         arc_size_deg=FloatParameter(value=90.0),
     ).expand()
     assert math.isclose(arc.p3.x.value, 5.0, abs_tol=1e-9)
     assert math.isclose(arc.p3.y.value, 5.0, abs_tol=1e-9)
+
+
+def test_pencil_tangent_arc_to_takes_the_long_way_past_180deg():
+    """A line along +x then tangent_arc_to(-5, 5) must sweep ~217° CCW
+    around (0, -5/3), not the 143° short complement."""
+    pencil = _sketch().pencil
+    pencil.move_to(-10, -10)
+    pencil.line_to(0, -10)
+    pencil.tangent_arc_to(-5, 5)
+    arc = pencil.primitives[-1]
+    assert isinstance(arc, Arc)
+    assert (arc.p1.x.value, arc.p1.y.value) == (0, -10)
+    assert (arc.p3.x.value, arc.p3.y.value) == (-5, 5)
+    # Long-way midpoint sits on the far (+x) side of the centre.
+    r = 25 / 3
+    assert arc.p2.x.value > 0
+    assert math.isclose(math.hypot(arc.p2.x.value, arc.p2.y.value + 5 / 3), r)

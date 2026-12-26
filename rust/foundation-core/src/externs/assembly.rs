@@ -2074,11 +2074,45 @@ fn rotate_root(ctx: &Ctx, root: &Value, q: &[f64]) -> R<()> {
     put(ctx, &get(ctx, root, "frame")?, "quaternion", float_list(&r))
 }
 
+const UNPLACED_POSE: &str = "_unplaced_pose";
+
+/// `_unplaced(component)`: the component the first time it is placed, else a
+/// fresh copy of it as it was before that placement.
+fn unplaced(ctx: &Ctx, component: &Value) -> R<Value> {
+    let pose_of = |frame: &Value| -> R<(Value, Value)> {
+        let copy = |name| -> R<Value> { Ok(Value::list(iterate(ctx, &get(ctx, frame, name)?)?)) };
+        Ok((copy("position")?, copy("quaternion")?))
+    };
+    if extra(ctx, component, PLACED_IN)?.is_none() {
+        let (p, q) = pose_of(&get(ctx, component, "frame")?)?;
+        set_extra(ctx, component, UNPLACED_POSE, Value::list(vec![p, q]))?;
+        return Ok(component.clone());
+    }
+    let (clone, _) = fresh_copy(ctx, component, &[])?;
+    // Placed by a joint, which overwrites the pose: start from the identity.
+    let (p, q) = match extra(ctx, component, UNPLACED_POSE)? {
+        Value::None => (float_list(&[0.0; 3]), float_list(&IDQ)),
+        pose => {
+            let items = list_of(&pose)?.items();
+            (Value::list(iterate(ctx, &items[0])?), Value::list(iterate(ctx, &items[1])?))
+        }
+    };
+    let frame = get(ctx, &clone, "frame")?;
+    put(ctx, &frame, "position", p)?;
+    put(ctx, &frame, "quaternion", q)?;
+    Ok(clone)
+}
+
 /// `add_component_method(inst, component, tf=None, at=None, rot_deg=None)`.
 fn add_component(ctx: &Ctx, inst: &Value, component: &Value, tf: &Value, at: &Value, rot_deg: &Value) -> R<Value> {
     if !tf.is_none() && (!at.is_none() || !rot_deg.is_none()) {
         return Err(Error::type_error("add_component: pass either tf= or at=/rot_deg=, not both"));
     }
+    let component = &if is_ty(component, ty::Part) || is_ty(component, ty::Assembly) {
+        unplaced(ctx, component)?
+    } else {
+        component.clone()
+    };
     let parent = get(ctx, inst, "frame")?;
     let n = list_of(&get(ctx, inst, "components")?)?.len();
     let root = convert_component_to_root(ctx, component, &parent, &[n])?;

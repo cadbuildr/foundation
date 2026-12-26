@@ -104,6 +104,12 @@ from .components import ComponentExtents, component_extents, owner_of, source_of
 # Typed interfaces: part.add_interface / assembly.connect / check (monkey-patched).
 from . import interfaces  # noqa: F401
 
+# Interface types at the top level too (`from cadbuildr.foundation import ScrewHole`);
+# `Interface` stays the schema node, its Python base class is `interfaces.Interface`.
+globals().update(
+    {n: getattr(interfaces, n) for n in interfaces.types.__all__ if n not in globals()}
+)
+
 # Part.check / __checks__ hook / reports (Assembly.check recurses with them).
 from .checks import Report, add_check, collect_checks, issue, part_check
 
@@ -119,7 +125,6 @@ from .coms.utils_webrtc import (
     wait_for_feedback,
     collect_and_display_feedback,
 )
-from .coms.kernel_api import KernelApiClient, KernelApiError
 
 
 # Helpful error hints for unknown-symbol imports (PEP 562).
@@ -137,6 +142,12 @@ def __getattr__(name: str):
     # every probe spams stderr during introspection.
     if name.startswith("_"):
         raise AttributeError(f"module 'cadbuildr.foundation' has no attribute {name!r}")
+
+    # Moved to cadbuildr-cli; forwarded (with a DeprecationWarning) for now.
+    if name in ("KernelApiClient", "KernelApiError"):
+        from .coms import kernel_api
+
+        return getattr(kernel_api, name)
 
     mod = sys.modules[__name__]
 

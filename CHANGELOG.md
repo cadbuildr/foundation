@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.4.3
+
+Released 2026-12-26. Libraries keep pinning `cadbuildr-foundation>=0.3.0,<0.5.0`; a library that places one part several times pins `>=0.4.3`.
+
+**Placing the same part twice gives two parts**. `for p in holes: asm.add_component(screw, at=p)` used to add every `at` onto the one frame of `screw`, so all the placements merged into a single part far away. The first placement still uses `screw` itself; each later one places a copy of `screw` as it was before its first placement. Edits made to `screw` after that reach the first placement only; build the part fully before placing it again, or use `replicate` / the patterns.
+
+**Repeated parts can travel once**. `show_dag(model, part_instances=True)` (or `cadbuildr.foundation.dag_instances.compact_part_instances(dag)`) writes each repeated part in full once and its other copies as `PartInstance` nodes (the copy's frame and name, and a reference to the first copy). A jig with 2708 identical wood screws goes from 13.9 MB to 2.3 MB. `expand_part_instances` gives back a DAG with the same content (same revision id). kernel-api expands it; `show_dag` without the flag is unchanged, so other readers of the DAG see every copy as before.
+
+**The kernel-api client moved to `cadbuildr-cli`**. Foundation defines models and makes no calls to hosted services; compile locally with `cadbuildr-castiron` (`castiron.compile(model, format="step")`).
+- `KernelApiClient` / `KernelApiError` now live in `cadbuildr.cli.kernel_api` (`pip install "cadbuildr-foundation[kernel-api]"`, or `cadbuildr-cli>=0.4.0` on its own), same API and environment variables. Migrate by changing the import.
+- `cadbuildr.foundation.KernelApiClient` and `cadbuildr.foundation.coms.kernel_api` still forward to it with a `DeprecationWarning` when `cadbuildr-cli` is installed. When it is not, the names still import, and creating a `KernelApiClient` raises an `ImportError` that says what to install. They will be removed in a later release.
+- `kernel_api_mesher()` (exact `check_interference`) and `GenerativeBody.to_spec()` with no client passed use the `cadbuildr-cli` client the same way; pass your own `client=` / `kernel=` / `mesher=` to avoid it.
+
+**Copying parts is faster.** `replicate`, the patterns and `copy.deepcopy(part)` copy the node graph in the Rust core instead of walking it in Python: a part with 60 anchors copies in 0.5 ms instead of 2.4 ms. A class with its own `__deepcopy__`, `__reduce__` or `__setstate__` is still asked, and other Python objects on a node still go through `copy.deepcopy`.
+
+**`check_interference(exact=True)` runs on your machine when it can.**
+- With `cadbuildr-castiron` installed, parts are meshed by its local kernel. A part it cannot build goes to kernel-api when `cadbuildr-cli` is installed. Without castiron, kernel-api is used as before. `castiron_mesher()` and `kernel_api_mesher()` pick one explicitly.
+- A kernel-api request that times out is sent once more.
+- A part that could not be meshed is reported once, as an `unknown` entry with `path_b="*"`, instead of once for every pair it belongs to.
+
+**The pencil draws several outlines on one sketch.** After `close()`, `get_closed_shape()`, `get_closed_polygon()` or `close_with_mirror()`, the next segment starts a new outline at the current position. Before, the second outline also contained the lines of the first, so a plate drawn with its holes came out without them. Closing twice still returns the same outline. `tangent_arc` and `rounded_corner_then_line` need a segment in the new outline first, and raise a `ValueError` without one.
+
+**Runs on Python 3.10**. Foundation now depends on `tomli` on Python < 3.11, so a project with a `pyproject.toml` no longer fails with `reading TOML needs Python 3.11+ or tomli` (Ubuntu 22.04).
+
+**Tell a design's story in Python** (`cadbuildr.foundation.story`, new). `Story(title=...).orbit().move(part, range=(0, 360)).explode().save()` writes `cadbuildr/story.yaml`: how a project's card and page on the CADbuildr Hub show the design turning, coming apart and moving. `shot(...)` adds film camera moves. Beats name parts, never coordinates.
+
+**`numpy` 2.0 to 2.2.5 are accepted too** (`numpy>=2.0,<3.0.0`, was `>=2.2.6`), so Foundation installs next to packages that hold numpy back.
+
+**Fixes**
+- `tangent_arc_to` takes the long way round when the tangent needs it. An arc of more than 180° came out as its short complement, with a kink at the start.
+- `estimate_part_extents(assembly)` no longer crashes with `'...Assembly' object has no attribute 'operations'`. An Assembly is bounded by the union of its placed parts, sub-assemblies included; a part it cannot bound is named by its path. Anything that is not a Part or an Assembly raises a `TypeError`.
+- Adding a `BooleanOperation` to a part that already has operations it does not take as inputs prints a warning: it replaces the solid built so far, so those operations are dropped.
+- Passing the wrong value to a node field names the type expected: `Input should be a Point instance, got Sketch` instead of `a model instance`. A tuple where a `Point` is expected adds `(build one with Point(sketch, x, y))`.
+- The interface types import from the top level: `from cadbuildr.foundation import ScrewHole` (also `Shaft`, `Bore`, `NemaFace`...).
+- Docs: the Box reference page gave `Box(center, w, h, d)`; it is `Box(center, w, d, h)`, with `h` along the normal. The Cylinder page said it is centred and runs along sketch Y; it sits on the plane and grows along the normal (`centered=True` for ±height/2). Both pages and the cheatsheet give the recipe for a box between two heights.
+
 ## 0.4.2
 
 Released 2026-12-13. Running a design with `python file.py` outside the Prototype app or the Playground.

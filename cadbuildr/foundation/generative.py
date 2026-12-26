@@ -45,7 +45,8 @@ FaceFinder rules Shell or Fillet use::
 
 Its input hash comes from the foundation DAG of every part and face
 selection (not from their tessellation), so pinned results rebuild without a
-kernel. Optimizing tessellates them through the kernel (``KernelApiClient``):
+kernel. Optimizing tessellates them through ``kernel=`` (default: the hosted
+kernel-api's ``KernelApiClient`` from ``cadbuildr-cli``):
 keep-in / keep-out parts as closed STL regions, picked faces (an
 ``ExtractFaces`` node) as ``surface`` selectors. All geometry is in the
 generative body's own part coordinates.
@@ -641,11 +642,11 @@ class Problem:
 
     def to_spec(self, work_dir: Path, kernel: Any = None) -> dict[str, Any]:
         """Tessellate the geometry into ``work_dir`` and return the solver spec."""
-        from cadbuildr.foundation.coms.kernel_api import KernelApiClient
+        from cadbuildr.foundation.coms.kernel_api import hosted_client_module
         from cadbuildr.foundation.dag_utils import show_dag
         from cadbuildr.foundation.mixin.mesh_body_mixin import parse_stl
 
-        client = kernel or KernelApiClient()
+        client = kernel or hosted_client_module().KernelApiClient()
         work_dir.mkdir(parents=True, exist_ok=True)
         lo = [float("inf")] * 3
         hi = [float("-inf")] * 3

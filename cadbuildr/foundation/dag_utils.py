@@ -26,6 +26,7 @@ def show_dag(
     obj: Any,
     valid_types: Optional[List[str]] = None,
     with_source: Optional[bool] = None,
+    part_instances: bool = False,
 ) -> Dict[str, Any]:
     """
     Convert a Pydantic model to a formatted DAG ready for visualization.
@@ -39,12 +40,21 @@ def show_dag(
                      ``source_capture.is_enabled()``. Locations are recorded at
                      construction, so capture must have been on while the
                      model was built (see ``cadbuildr.foundation.source_capture``).
+        part_instances: Write each repeated part once and its other copies as
+                     ``PartInstance`` nodes (``cadbuildr.foundation.dag_instances``),
+                     for a request to kernel-api, which expands them. Off by
+                     default: other readers of the DAG expect every copy.
 
     Returns:
         Formatted DAG dictionary
     """
     with source_capture.suspended():
-        return _show_dag(obj, valid_types, _resolve_with_source(with_source))
+        dag = _show_dag(obj, valid_types, _resolve_with_source(with_source))
+    if part_instances:
+        from cadbuildr.foundation.dag_instances import compact_part_instances
+
+        dag = compact_part_instances(dag)
+    return dag
 
 
 def _show_dag(
@@ -131,6 +141,7 @@ def show(
     obj: Any,
     valid_types: Optional[List[str]] = None,
     with_source: Optional[bool] = None,
+    story: Optional[Any] = None,
 ) -> Optional[str]:
     """
     Show a CAD object by converting it to DAG and sending via WebRTC broker.
@@ -143,6 +154,9 @@ def show(
                      map back to the user's code. ``None`` reads the capture
                      switch (``CADBUILDR_WITH_SOURCE=1`` or
                      ``source_capture.enable()``); see ``show_dag``.
+        story: A :class:`~cadbuildr.foundation.story.Story` the viewer plays
+                     over the model, live (its Play film button), with the
+                     motions it recorded.
 
     Returns:
         Request ID for tracking the build, or None if failed
@@ -165,6 +179,8 @@ def show(
                 _finalize_root_names(obj)
 
         dag = show_dag(obj, valid_types, with_source=with_source)
+        if story is not None:
+            dag["story"] = story.to_dag()
         report_checks(dag.get("checks"))
 
         # Check for cycles BEFORE sending to frontend (prevents infinite loops)

@@ -27,8 +27,9 @@ Contacts that are part of the design are never reported:
 * pairs listed in ``allow=``.
 
 **Exact mode** (``exact=True``) compares the real solids instead: every part
-is meshed (by default through the kernel API, :func:`kernel_api_mesher`; pass
-``mesher=`` to supply meshes yourself), placed with the same transforms, and
+is meshed (see :func:`default_mesher`: with ``cadbuildr-castiron`` installed in
+this process, else through the hosted kernel API, which needs ``cadbuildr-cli``;
+pass ``mesher=`` to supply meshes yourself), placed with the same transforms, and
 each pair's intersection volume is computed with ``manifold3d``
 (``pip install 'cadbuildr-foundation[exact]'``). A pair is reported when the
 solids share more than ``volume_tol`` mm³. Jointed / connected pairs are
@@ -61,6 +62,8 @@ __all__ = [
     "estimate_part_extents",
     "set_part_extents",
     "check_interference",
+    "default_mesher",
+    "castiron_mesher",
     "kernel_api_mesher",
     "solid_overlap",
     "FINE_MESH_CONFIG",
@@ -757,6 +760,11 @@ def _carve(boxes: list[OBB], cuts: list[tuple[np.ndarray, np.ndarray]]) -> list[
 def estimate_part_extents(part: Any, *, text: bool = False) -> PartExtents:
     """Bound a part (``Part`` or ``PartRoot``) from its operations.
 
+    An ``Assembly`` (or ``AssemblyRoot``) is bounded by the union of its
+    parts' boxes, placed in the assembly frame (sub-assemblies included); a
+    part that cannot be bounded adds its reasons, prefixed by its path.
+    Anything else raises ``TypeError``.
+
     ``text=True`` also bounds ``Text`` profiles with a font-free estimate
     (glyph advance <= 1 em, ascender 1 em, descender 0.3 em, 1.2 em line
     pitch: an outer bound for ordinary Latin fonts, not a measurement).
@@ -801,11 +809,35 @@ def estimate_part_extents(part: Any, *, text: bool = False) -> PartExtents:
         )
     if explicit is not None:
         return explicit
+    from .gen.models import Assembly, AssemblyRoot, Part, PartRoot
+
+    if isinstance(part, (Assembly, AssemblyRoot)):
+        return _estimate_assembly(part, text=text)
+    if not isinstance(part, (Part, PartRoot)):
+        raise TypeError(
+            "estimate_part_extents expects a Part or an Assembly "
+            f"(or their placed roots), got {type(part).__name__}"
+        )
     token = _TEXT_ESTIMATE.set(bool(text))
     try:
         return _estimate_from_operations(part)
     finally:
         _TEXT_ESTIMATE.reset(token)
+
+
+def _estimate_assembly(assembly: Any, *, text: bool) -> PartExtents:
+    """Union of the placed parts' boxes, in the assembly frame."""
+    leaves, _, _, _ = _walk(assembly, text=text)
+    boxes = tuple(b for leaf in leaves for b in leaf.world_boxes)
+    unknown = tuple(
+        f"{leaf.path}: {reason}" for leaf in leaves for reason in leaf.extents.unknown
+    )
+    if not leaves:
+        unknown = ("assembly has no parts",)
+    explicit = bool(leaves) and all(
+        leaf.extents.source == "explicit" for leaf in leaves
+    )
+    return PartExtents(boxes, unknown, "explicit" if explicit else "estimated")
 
 
 def _estimate_from_operations(part: Any) -> PartExtents:
@@ -883,6 +915,9 @@ class Interference:
     ``status`` is ``"overlap"`` (bounding volumes interpenetrate by ``depth``
     mm, roughly ``volume`` mm³) or ``"unknown"`` (one side's extents could not
     be estimated; ``reason`` says why, ``depth``/``volume`` are ``None``).
+    In exact mode a part that could not be meshed gives one ``"unknown"``
+    entry, not one per pair: ``path_a`` is that part, ``path_b`` is ``"*"``
+    (every part it was not compared with) and ``component_b`` is ``None``.
     Paths are ``/``-joined component names from the checked assembly.
     """
 
@@ -1120,20 +1155,25 @@ DEFAULT_DEPTH_TOL = 0.02
 def kernel_api_mesher(
     client: Any = None, mesh_config: Optional[dict[str, float]] = None
 ) -> Mesher:
-    """Mesh each part through the kernel API (``KernelApiClient``; its base URL
-    comes from ``CAD_COMPILE_API_BASE_URL`` / ``CADBUILDR_KERNEL_API_BASE_URL``),
-    at :data:`FINE_MESH_CONFIG` unless ``mesh_config`` says otherwise. The
-    kernel returns a part's mesh in the part's own frame."""
+    """Mesh each part through ``client.compile_mesh`` (default: the hosted
+    kernel-api's ``KernelApiClient`` from ``cadbuildr-cli``), at
+    :data:`FINE_MESH_CONFIG` unless ``mesh_config`` says otherwise. The
+    kernel returns a part's mesh in the part's own frame. A request that times
+    out is sent once more."""
     config = dict(mesh_config or FINE_MESH_CONFIG)
 
     def mesh(part: Any) -> Mesh:
-        from .coms.kernel_api import KernelApiClient
+        from .coms.kernel_api import hosted_client_module
         from .dag_utils import show_dag
 
-        api = client or KernelApiClient()
-        out = api.compile_mesh(
-            dag=show_dag(part, with_source=False), mesh_config=config
-        )
+        api = client or hosted_client_module().KernelApiClient()
+        dag = show_dag(part, with_source=False)
+        try:
+            out = api.compile_mesh(dag=dag, mesh_config=config)
+        except Exception as exc:
+            if not _is_timeout(exc):
+                raise
+            out = api.compile_mesh(dag=dag, mesh_config=config)
         store = (out.get("mesh") or out).get("store") or {}
         geometries = []
         for entry in store.values():
@@ -1152,6 +1192,89 @@ def kernel_api_mesher(
         )
 
     return mesh
+
+
+def castiron_mesher(mesh_config: Optional[dict[str, float]] = None) -> Mesher:
+    """Mesh each part in this process with ``cadbuildr-castiron`` (the
+    IronStream kernel), at :data:`FINE_MESH_CONFIG` unless ``mesh_config`` says
+    otherwise: no network, and repeated parts come from its cache.
+
+    A part the kernel builds with a feature missing raises: comparing half a
+    part would report it clear of what the missing feature hits."""
+    import castiron
+
+    config = dict(mesh_config or FINE_MESH_CONFIG)
+
+    def mesh(part: Any) -> Mesh:
+        from .dag_utils import show_dag
+
+        built = castiron.build(
+            show_dag(part, with_source=False),
+            tolerance=config.get("tolerance"),
+            angular_tolerance=config.get("angularTolerance"),
+        )
+        problems = [str(p) for p in (*built.errors, *built.unsupported)]
+        if problems:
+            raise ValueError(f"castiron could not build it whole: {problems[0]}")
+        if built.mesh_count != 1:
+            raise ValueError(
+                f"castiron returned {built.mesh_count} meshes for part "
+                f"'{part.name.value}' (expected 1)"
+            )
+        data = built.mesh(0)
+        return (
+            np.frombuffer(data["positions"], dtype="<f4").astype(float).reshape(-1, 3),
+            np.frombuffer(data["indices"], dtype="<u4").astype(np.int64).reshape(-1, 3),
+        )
+
+    return mesh
+
+
+def _castiron_installed() -> bool:
+    try:
+        import castiron
+    except ImportError:
+        return False
+    # Before 0.4 it only wrote files; a kernel without a session cannot build.
+    return hasattr(castiron, "build") and castiron.session.available()
+
+
+def default_mesher(mesh_config: Optional[dict[str, float]] = None) -> Mesher:
+    """What ``check_interference(exact=True)`` meshes with: the local kernel
+    (:func:`castiron_mesher`) when ``cadbuildr-castiron`` is installed, else
+    the hosted one (:func:`kernel_api_mesher`). A part the local kernel cannot
+    build is tried on the hosted one when ``cadbuildr-cli`` is installed."""
+    hosted = kernel_api_mesher(mesh_config=mesh_config)
+    if not _castiron_installed():
+        return hosted
+    local = castiron_mesher(mesh_config)
+
+    def mesh(part: Any) -> Mesh:
+        try:
+            return local(part)
+        except Exception as local_error:
+            try:
+                return hosted(part)
+            except ImportError:  # no cadbuildr-cli: the local reason stands
+                raise local_error from None
+            except Exception as hosted_error:
+                raise ValueError(
+                    f"{local_error}; hosted kernel: {hosted_error}"
+                ) from hosted_error
+
+    return mesh
+
+
+def _is_timeout(exc: Optional[BaseException]) -> bool:
+    """A timeout, or an error raised from one (clients wrap theirs)."""
+    seen = 0
+    while exc is not None and seen < 10:
+        if isinstance(exc, TimeoutError) or "timeout" in type(exc).__name__.lower():
+            return True
+        if "timed out" in str(exc).lower():
+            return True
+        exc, seen = exc.__cause__ or exc.__context__, seen + 1
+    return False
 
 
 def _manifold3d() -> Any:
@@ -1235,26 +1358,29 @@ def _exact_overlaps(
             failed[idx] = f"{leaf.path}: could not mesh ({exc})"
 
     overlaps: list[Interference] = []
-    unknowns: list[Interference] = []
+    # One entry per part, for the pairs nobody could decide: a part that fails
+    # in an assembly of 500 is one problem, not 499.
+    unknowns = [
+        Interference(
+            leaves[idx].path,
+            "*",
+            "unknown",
+            reason=reason,
+            component_a=leaves[idx].source or leaves[idx].root,
+        )
+        for idx, reason in failed.items()
+        if any(
+            k != idx and k not in ignored and frozenset((idx, k)) not in allowed
+            for k in range(len(leaves))
+        )
+    ]
     for i in range(len(leaves)):
-        if i in ignored:
+        if i in ignored or i in failed:
             continue
         for j in range(i + 1, len(leaves)):
-            if j in ignored or frozenset((i, j)) in allowed:
+            if j in ignored or j in failed or frozenset((i, j)) in allowed:
                 continue
             a, b = leaves[i], leaves[j]
-            if i in failed or j in failed:
-                unknowns.append(
-                    Interference(
-                        a.path,
-                        b.path,
-                        "unknown",
-                        reason="; ".join(failed[k] for k in (i, j) if k in failed),
-                        component_a=a.source or a.root,
-                        component_b=b.source or b.root,
-                    )
-                )
-                continue
             (lo_a, hi_a), (lo_b, hi_b) = boxes[i], boxes[j]
             if np.any(np.minimum(hi_a, hi_b) - np.maximum(lo_a, lo_b) <= 0.0):
                 continue
@@ -1312,15 +1438,15 @@ def check_interference(
             ``allow`` items (part-frame ``OBB``, list of OBBs, or ``(lo, hi)``).
         strict: raise :class:`InterferenceError` if any overlap is found.
         include_unknown: also return ``"unknown"`` entries for pairs involving
-            a part whose extents could not be estimated (or, in exact mode,
-            meshed).
+            a part whose extents could not be estimated (in exact mode, one
+            entry per part that could not be meshed, with ``path_b="*"``).
         exact: compare the real solids (meshed, intersected with manifold3d)
             instead of bounding boxes. Jointed / connected pairs are checked
             too; only ``allow=`` exempts a pair. ``extents=`` is ignored.
         volume_tol: exact mode: shared volume (mm³) to accept.
         mesher: exact mode: ``mesher(part_root) -> (vertices, triangles)`` in
-            the part frame. Default: :func:`kernel_api_mesher` (fine
-            tessellation, :data:`FINE_MESH_CONFIG`).
+            the part frame. Default: :func:`default_mesher` (the local kernel
+            when installed; fine tessellation, :data:`FINE_MESH_CONFIG`).
         depth_tol: exact mode: ignore shared regions thinner than this (mm,
             2·volume/area) — the slivers two tessellations of one curved
             surface leave in a line-to-line fit (shaft in a same-size bore).
@@ -1337,7 +1463,7 @@ def check_interference(
             leaves,
             user_pairs,
             ignored,
-            mesher or kernel_api_mesher(),
+            mesher or default_mesher(),
             tolerance,
             volume_tol,
             depth_tol,

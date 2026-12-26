@@ -579,12 +579,15 @@ impl Host for PyHost {
             let o = raise(py, p).rt(py)?;
             memo.set_item(o.as_ptr() as usize, o).rt(py)?;
         }
-        let objs: Vec<PyObject> = values.iter().map(|v| raise(py, v)).collect::<PyResult<_>>().rt(py)?;
-        let lst = PyList::new(py, objs).rt(py)?;
-        let deepcopy = py.import("copy").and_then(|m| m.getattr("deepcopy")).rt(py)?;
-        let out = deepcopy.call1((lst, memo)).rt(py)?;
-        let out = out.downcast::<PyList>().map_err(|_| Error::type_error("deepcopy did not return a list"))?;
-        out.iter().map(|x| lower(py, &x)).collect()
+        let mut copier = DeepCopier::new(py, memo).rt(py)?;
+        values
+            .iter()
+            .map(|v| {
+                let o = raise(py, v).rt(py)?;
+                let c = copier.copy(o.bind(py)).rt(py)?;
+                lower(py, &c)
+            })
+            .collect()
     }
 
     fn call(&self, _ctx: &Ctx, callee: rt::Callee<'_>, args: Vec<Value>, kwargs: Vec<(&str, Value)>) -> R<Value> {
@@ -891,6 +894,136 @@ impl Node {
         }
         Ok(())
     }
+}
+
+/// `copy.deepcopy` for node graphs, without a Python call per node.
+///
+/// The memo is `copy`'s own dict (`id(original)` → copy), so an object this
+/// does not know (a numpy array, a user class) goes through `copy.deepcopy`
+/// with the same memo, and nodes shared between both sides are copied once.
+struct DeepCopier<'py> {
+    memo: Bound<'py, PyDict>,
+    deepcopy: Bound<'py, PyAny>,
+    /// `Model.__deepcopy__`: a class that overrides it is asked for its copy.
+    plain: Bound<'py, PyAny>,
+    /// Type object pointer → its nodes are copied here (not overridden).
+    native: HashMap<usize, bool>,
+    /// Temporaries whose address is in the memo.
+    alive: Vec<Bound<'py, PyAny>>,
+    /// Nested copies in progress, against running out of native stack.
+    depth: usize,
+}
+
+/// Deeper than this, `copy.deepcopy` takes over: its frames count against
+/// Python's recursion limit, which raises instead of overflowing the stack.
+const MAX_NATIVE_COPY_DEPTH: usize = 400;
+
+impl<'py> DeepCopier<'py> {
+    fn new(py: Python<'py>, memo: Bound<'py, PyDict>) -> PyResult<Self> {
+        Ok(DeepCopier {
+            memo,
+            deepcopy: py.import("copy")?.getattr("deepcopy")?,
+            plain: py.import("cadbuildr.foundation._core")?.getattr("Model")?.getattr("__deepcopy__")?,
+            native: HashMap::new(),
+            alive: Vec::new(),
+            depth: 0,
+        })
+    }
+
+    fn copies_natively(&mut self, cls: &Bound<'py, PyType>) -> PyResult<bool> {
+        let key = cls.as_ptr() as usize;
+        if let Some(&n) = self.native.get(&key) {
+            return Ok(n);
+        }
+        let n = cls.getattr("__deepcopy__")?.is(&self.plain)
+            && cls.getattr("__reduce__")?.is(&cls.py().get_type::<Node>().getattr("__reduce__")?)
+            && cls.getattr("__setstate__")?.is(&cls.py().get_type::<Node>().getattr("__setstate__")?);
+        self.native.insert(key, n);
+        Ok(n)
+    }
+
+    fn copy(&mut self, o: &Bound<'py, PyAny>) -> PyResult<Bound<'py, PyAny>> {
+        if o.is_none()
+            || o.is_exact_instance_of::<PyString>()
+            || o.is_exact_instance_of::<PyFloat>()
+            || o.is_exact_instance_of::<PyInt>()
+            || o.is_exact_instance_of::<PyBool>()
+        {
+            return Ok(o.clone());
+        }
+        let id = o.as_ptr() as usize;
+        if let Some(done) = self.memo.get_item(id)? {
+            return Ok(done);
+        }
+        if self.depth >= MAX_NATIVE_COPY_DEPTH {
+            return self.deepcopy.call1((o, &self.memo));
+        }
+        self.depth += 1;
+        let r = self.copy_new(o, id);
+        self.depth -= 1;
+        r
+    }
+
+    fn copy_new(&mut self, o: &Bound<'py, PyAny>, id: usize) -> PyResult<Bound<'py, PyAny>> {
+        let py = o.py();
+        if is_node(o) && self.copies_natively(&o.get_type())? {
+            let node = node_ref(o)?;
+            with_ctx(|ctx| rt::ensure_loaded(ctx, &node)).py(py)?;
+            let new = _rebuild(&o.get_type())?.into_bound(py);
+            self.memo.set_item(id, &new)?;
+            let mut values = Vec::with_capacity(node.info().fields.len());
+            for i in 0..node.info().fields.len() {
+                let v = node.raw(i as FieldIdx);
+                values.push(match &v {
+                    Value::Node(_) | Value::List(_) | Value::Host(_) | Value::Dict(_) => {
+                        let field = raise(py, &v)?.into_bound(py);
+                        if matches!(v, Value::Dict(_)) {
+                            // built here: the memo knows it by address, so it
+                            // must outlive the copy
+                            self.alive.push(field.clone());
+                        }
+                        let c = self.copy(&field)?;
+                        lower(py, &c).py(py)?
+                    }
+                    _ => v.clone(),
+                });
+            }
+            node_ref(&new)?.set_loaded(values, None);
+            let attrs = o.getattr("__dict__")?;
+            let attrs = attrs.downcast::<PyDict>()?;
+            if !attrs.is_empty() {
+                let into = new.getattr("__dict__")?;
+                let into = into.downcast::<PyDict>()?;
+                for (k, v) in attrs.iter() {
+                    into.set_item(k, self.copy(&v)?)?;
+                }
+            }
+            return Ok(new);
+        }
+        if o.is_exact_instance_of::<PyList>() {
+            let new = PyList::empty(py);
+            self.memo.set_item(id, &new)?;
+            for v in o.downcast::<PyList>()?.iter() {
+                new.append(self.copy(&v)?)?;
+            }
+            return Ok(new.into_any());
+        }
+        if o.is_exact_instance_of::<PyDict>() {
+            let new = PyDict::new(py);
+            self.memo.set_item(id, &new)?;
+            for (k, v) in o.downcast::<PyDict>()?.iter() {
+                new.set_item(self.copy(&k)?, self.copy(&v)?)?;
+            }
+            return Ok(new.into_any());
+        }
+        self.deepcopy.call1((o, &self.memo))
+    }
+}
+
+/// `copy.deepcopy(node, memo)` for a copy that starts at `node`: see [`DeepCopier`].
+#[pyfunction]
+fn deep_copy_node<'py>(node: &Bound<'py, PyAny>, memo: &Bound<'py, PyDict>) -> PyResult<Bound<'py, PyAny>> {
+    DeepCopier::new(node.py(), memo.clone())?.copy(node)
 }
 
 /// The instance attributes pydantic compares (`__pydantic_extra__`): public ones.
@@ -1455,6 +1588,7 @@ fn cadbuildr_foundation_core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(compute, m)?)?;
     m.add_function(wrap_pyfunction!(expand, m)?)?;
     m.add_function(wrap_pyfunction!(_rebuild, m)?)?;
+    m.add_function(wrap_pyfunction!(deep_copy_node, m)?)?;
     m.add_function(wrap_pyfunction!(raw_fields, m)?)?;
     m.add_function(wrap_pyfunction!(values_equal, m)?)?;
     m.add_function(wrap_pyfunction!(to_dag, m)?)?;

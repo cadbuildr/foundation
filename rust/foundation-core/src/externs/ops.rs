@@ -257,11 +257,38 @@ fn fully_expand(ctx: &Ctx, op: Value) -> R<Value> {
     )))
 }
 
+/// A BooleanOperation replaces the running solid: warn when operations already
+/// in the part are not among its inputs (transitively), as their geometry is lost.
+fn warn_if_boolean_drops(ctx: &Ctx, existing: &[Value], op: &Value) {
+    if existing.is_empty() || !node_of(op, ty::BooleanOperation) {
+        return;
+    }
+    let (mut inputs, mut stack) = (std::collections::HashSet::new(), vec![op.clone()]);
+    while let Some(v) = stack.pop() {
+        match v {
+            Value::List(l) => stack.extend(l.items()),
+            Value::Node(n) if inputs.insert(n.ptr()) => {
+                stack.extend(["target", "tools", "shape", "solid"].iter().filter_map(|f| rt::attr(ctx, &me(&n), f).ok()));
+            }
+            _ => {}
+        }
+    }
+    let dropped: Vec<String> = existing.iter().filter(|v| !matches!(v, Value::Node(n) if inputs.contains(&n.ptr()))).map(|v| v.type_name()).collect();
+    if !dropped.is_empty() {
+        ctx.warn(&format!(
+            "Warning: BooleanOperation replaces the solid built so far; {} earlier operation(s) ({}) are not among its inputs and are dropped. Pass them as target/tools, or add them after the BooleanOperation.",
+            dropped.len(),
+            dropped.join(", ")
+        ));
+    }
+}
+
 /// `Part.add_operation`: expand, append.
 pub fn add_operation_method(ctx: &Ctx, inst: Option<&NodeRef>, args: &[Value]) -> R<Value> {
     run(ctx, ext::add_operation_method, inst, args, || {
         let n = this(inst)?;
         let list = need!(rt::attr(ctx, &me(n), "operations")?.as_list().cloned());
+        warn_if_boolean_drops(ctx, &list.items(), &args[0]);
         let op = fully_expand(ctx, args[0].clone())?;
         list.push(op);
         Ok(Some(Value::Bool(true)))
@@ -277,6 +304,7 @@ pub fn add_operations_method(ctx: &Ctx, inst: Option<&NodeRef>, args: &[Value]) 
         // `for operation in operations`: a live iteration, as Python's.
         let mut i = 0;
         while let Some(op) = src.get(i) {
+            warn_if_boolean_drops(ctx, &list.items(), &op);
             let op = fully_expand(ctx, op)?;
             list.push(op);
             i += 1;

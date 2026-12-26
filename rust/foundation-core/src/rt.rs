@@ -506,11 +506,20 @@ pub fn validate(ctx: &Ctx, ft: &FieldType, v: Value) -> R<Value> {
                 let Base::Node(t) = ft.base else { unreachable!() };
                 cast_scalar(ctx, t, &v)
             }
-            Value::Bool(_) | Value::Int(_) | Value::Float(_) | Value::Str(_) => match ft.base {
-                Base::Node(t) if type_info(t).cast.is_some() => cast_scalar(ctx, t, &v),
-                _ => bad("a model instance", &v),
-            },
-            _ => bad("a model instance", &v),
+            Value::Bool(_) | Value::Int(_) | Value::Float(_) | Value::Str(_) if matches!(ft.base, Base::Node(t) if type_info(t).cast.is_some()) => {
+                let Base::Node(t) = ft.base else { unreachable!() };
+                cast_scalar(ctx, t, &v)
+            }
+            _ => {
+                let want = match ft.base {
+                    Base::Node(t) => type_info(t).name,
+                    Base::Union(u) => union_info(u).name,
+                    _ => unreachable!(),
+                };
+                // The common trap: a coordinate tuple where a sketch Point is expected.
+                let hint = if want == "Point" && matches!(v, Value::List(_)) { " (build one with Point(sketch, x, y))" } else { "" };
+                bad(&format!("a {want} instance{hint}"), &v)
+            }
         },
     }
 }

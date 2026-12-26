@@ -2361,6 +2361,11 @@ class RuledSurface(Model, Computable):
 
 
 class SVGShape(Model, Computable):
+    """SVG markup drawn in the sketch. The centre of the root `viewBox` (the drawn
+    bounding box centre when there is no viewBox) maps to the sketch origin, so
+    several SVGs sharing a viewBox keep their relative placement. Then `scale`,
+    rotate by `angle` (radians) about the origin, and shift by (xshift, yshift).
+    """
     if TYPE_CHECKING:
         sketch: Sketch
         svg: StringParameter
