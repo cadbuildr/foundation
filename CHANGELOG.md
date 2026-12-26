@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.4
+
+**Fixes**
+- A part placed in several assemblies can be connected in each of them again. The second assembly holds a copy of the part since 0.4.3, and connecting to it failed with "does not chain up". `connect`, `add_connection` and `add_joint` now use the copy that the assembly holds.
+- When an assembly holds several copies of a part and not the part itself, connecting to that part raises an error that says so, instead of picking one. Build a new part for each placement.
+- A `Connection` whose modifiers cut a part that is placed in another assembly is refused before anything is cut. It used to cut the other assembly's part, then fail.
+
 ## 0.4.3
 
 Released 2026-12-26. Libraries keep pinning `cadbuildr-foundation>=0.3.0,<0.5.0`; a library that places one part several times pins `>=0.4.3`.

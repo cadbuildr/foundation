@@ -3,6 +3,7 @@
 from typing import Any, Callable, Iterable, Optional, Sequence
 import math
 import re
+import weakref
 
 from .gen.runtime import register_compute_fn, register_method_fn
 from .gen.runtime.helpers import register_cast_fn
@@ -1214,6 +1215,8 @@ def anchor_flipped_method(inst: Any, name: str = "flipped") -> Any:
 # --------------------------------------------------------------------------- #
 
 _PLACED_IN_ATTR = "_placed_in"
+# On a placed copy: a weak reference to the part it was copied from.
+_COPY_OF_ATTR = "_copy_of"
 _JOINT_ASSEMBLY_ATTR = "_joint_assembly"
 _JOINT_CHILD_ROOT_ATTR = "_joint_child_root"
 # Connections applied with add_connection (transient, never serialised): the
@@ -2594,6 +2597,149 @@ def _unplaced(component: Part | Assembly) -> Part | Assembly:
     )
     clone.frame.position, clone.frame.quaternion = list(position), list(quaternion)
     return clone
+
+
+def _copy_origin(component: Any) -> Any:
+    """The part ``component`` was copied from, or ``component`` itself."""
+    ref = getattr(component, _COPY_OF_ATTR, None)
+    origin = ref() if ref is not None else None
+    return component if origin is None else origin
+
+
+def _note_copy(inst: Any, original: Any, before: list[Any]) -> None:
+    """Record that the component just added to ``inst`` is a copy of ``original``.
+
+    The new root is found by comparing ``inst.components`` with ``before``, so
+    this holds whichever code made the copy. A first placement is the part
+    itself and needs no record. The record is a weak reference: a strong one
+    would keep the original alive and deep-copy it with the assembly.
+    """
+    known = {id(c) for c in before}  # ``before`` keeps these objects alive
+    added = [c for c in inst.components if id(c) not in known]
+    if len(added) != 1:
+        return
+    source = _source_of(added[0])
+    if source is not original:
+        origin = _copy_origin(original)
+        object.__setattr__(source, _COPY_OF_ATTR, weakref.ref(origin))
+
+
+def _source_of(component: Any) -> Any:
+    source = getattr(component, _SOURCE_COMPONENT_ATTR, None)
+    return component if source is None else source
+
+
+def _copy_for(inst: Any, owner: Any) -> Any:
+    """The one copy of ``owner`` placed in ``inst``, when ``inst`` cannot reach
+    ``owner`` itself; None when today's resolution applies."""
+    # Placed in ``inst``, or in a place sharing an enclosing assembly with it:
+    # today's resolution reaches it.
+    if _common_ancestor(inst, owner) is not None:
+        return None
+    copies = []
+    for component in map(_source_of, inst.components):
+        ref = getattr(component, _COPY_OF_ATTR, None)
+        if ref is not None and ref() is owner:
+            copies.append(component)
+    if not copies:
+        return None
+    if len(copies) > 1:
+        raise ValueError(
+            f"'{owner.name.value}' is placed {len(copies)} times in "
+            f"'{inst.name.value}' and not on its own, so a connection cannot "
+            "tell the copies apart. Build a new part for each placement, or "
+            "keep a reference per placement and connect that one."
+        )
+    return copies[0]
+
+
+def _counterpart(node: Any, owner: Any, copy: Any) -> Any:
+    """The anchor or interface of ``copy`` that matches ``node`` of ``owner``
+    (same name, and same type for an interface), or None without one match."""
+    from .gen.models import Anchor
+
+    if any(n is node for n in owner.interfaces or []):
+        twins = [
+            n
+            for n in copy.interfaces or []
+            if n.anchor.name.value == node.anchor.name.value
+            and n.type.value == node.type.value
+        ]
+        return twins[0] if len(twins) == 1 else None
+    if not isinstance(node, Anchor):
+        return None
+    if any(n is node for n in owner.anchors or []):
+        twins = [n for n in copy.anchors or [] if n.name.value == node.name.value]
+        if twins:
+            return twins[0] if len(twins) == 1 else None
+    # Derived (``offset``, ``rotated``...) or added after the copy was made:
+    # the same pose on the copy.
+    position, quaternion = tf_in_component(node.frame, owner)
+    twin = Anchor(
+        frame=Frame(
+            top_frame=copy.frame,
+            name=StringParameter(value=node.frame.name.value),
+            display=BoolParameter(value=False),
+            position=list(position),
+            quaternion=list(quaternion),
+        ),
+        name=StringParameter(value=node.name.value),
+    )
+    _set_anchor_owner(twin, copy)
+    return twin
+
+
+def _redirect_to_copy(inst: Any, node: Any, owner: Any) -> Any:
+    """``node`` (an anchor or interface of ``owner``), or its counterpart on the
+    one copy of ``owner`` placed in ``inst`` when ``owner`` itself cannot be
+    reached from ``inst``. A node we cannot map stays as it is."""
+    copy = _copy_for(inst, owner)
+    if copy is None:
+        return node
+    mirrored = _counterpart(node, owner, copy)
+    return node if mirrored is None else mirrored
+
+
+def _joint_on_copies(inst: Any, joint: Any) -> Any:
+    """``joint`` with its anchors on the copies placed in ``inst`` (see
+    :func:`_redirect_to_copy`). The joint object is kept, so a later relation or
+    move through it still works, unless another assembly already uses it."""
+    anchors = {}
+    for side in ("parent_anchor", "child_anchor"):
+        anchor = getattr(joint, side)
+        moved = _redirect_to_copy(inst, anchor, _anchor_owner(anchor))
+        if moved is not anchor:
+            anchors[side] = moved
+    if not anchors:
+        return joint
+    if getattr(joint, _JOINT_ASSEMBLY_ATTR, None) is not None:
+        return joint.model_copy(update=anchors)
+    for side, anchor in anchors.items():
+        setattr(joint, side, anchor)
+    return joint
+
+
+def _connection_on_copies(inst: Any, connection: Any) -> Any:
+    """``connection`` with its joint on this assembly's copies.
+
+    Its modifiers cut the original part's geometry, which another assembly
+    holds: refused here, before anything is cut.
+    """
+    for modifier in connection.modifiers or []:
+        owner = _anchor_owner(modifier.anchor)
+        if _copy_for(inst, owner) is not None:
+            raise ValueError(
+                f"The connection changes '{owner.name.value}', but "
+                f"'{inst.name.value}' holds a copy of it: the original is placed "
+                "in another assembly. Build a new part for this assembly, or "
+                "mate the parts with assembly.connect(...)."
+            )
+    if connection.joint is None:
+        return connection
+    moved = _joint_on_copies(inst, connection.joint)
+    if moved is connection.joint:
+        return connection
+    return connection.model_copy(update={"joint": moved})
 
 
 def _apply_translation_to_root(component_root: Any, vector: Sequence[float]) -> None:

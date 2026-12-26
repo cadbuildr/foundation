@@ -445,7 +445,7 @@ def _connect(
         raise IncompatibleInterfaces(a, b, f"nothing to mate ({detail})")
     if len(pairs) > 1:
         raise AmbiguousConnect(pairs)
-    x, y = pairs[0]
+    x, y = _copy_side(self, pairs[0][0]), _copy_side(self, pairs[0][1])
     ox, oy = owner_of(x), owner_of(y)
     px, py = _is_placed(ox, self), _is_placed(oy, self)
     if not px and not py:
@@ -537,6 +537,14 @@ def _connect(
         }
     )
     return connection
+
+
+def _copy_side(assembly: Any, node: Any) -> Any:
+    """``node``, or its counterpart on the one copy of its part placed in
+    ``assembly`` when the part itself is not reachable from there."""
+    from ..compute_functions import _redirect_to_copy
+
+    return _redirect_to_copy(assembly, node, owner_of(node))
 
 
 def _what(x: Any) -> str:

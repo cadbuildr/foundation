@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import math
 
 import numpy as np
@@ -24,7 +25,6 @@ from .gen.models import (
 from .runtime import run_method
 from .draw import Draw
 from .constants import ColorSpec, resolve_color
-
 
 # A subclass whose __init__ never calls super().__init__() still gets the
 # schema defaults: the Rust core gives every node its defaults on first access.
@@ -438,8 +438,14 @@ def _assembly_add_component(
     origin, then ``at=(x, y, z)`` (mm) moves it. ``tf`` is the older
     transform form; pass one or the other.
     """
+    from .compute_functions import _note_copy
+
     _locals = {"component": component, "tf": tf, "at": at, "rot_deg": rot_deg}
-    return run_method(self, "add_component_method", _locals)
+    before = list(self.components)
+    result = run_method(self, "add_component_method", _locals)
+    if isinstance(component, (Part, Assembly)):
+        _note_copy(self, component, before)
+    return result
 
 
 setattr(Assembly, "add_component", _assembly_add_component)
@@ -475,7 +481,9 @@ def _assembly_add_connection(
     nothing moves, and the anchors must agree within ``pos_tol`` mm /
     ``angle_tol_deg`` degrees or ``LoopClosureError`` is raised.
     """
-    _locals: dict[str, Any] = {"connection": connection}
+    from .compute_functions import _connection_on_copies
+
+    _locals: dict[str, Any] = {"connection": _connection_on_copies(self, connection)}
     if pos_tol is not None:
         _locals["pos_tol"] = pos_tol
     if angle_tol_deg is not None:
@@ -484,6 +492,19 @@ def _assembly_add_connection(
 
 
 setattr(Assembly, "add_connection", _assembly_add_connection)
+
+
+_generated_add_joint = Assembly.add_joint
+
+
+@functools.wraps(_generated_add_joint)
+def _assembly_add_joint(self: Assembly, joint: Any) -> Any:
+    from .compute_functions import _joint_on_copies
+
+    return _generated_add_joint(self, _joint_on_copies(self, joint))
+
+
+setattr(Assembly, "add_joint", _assembly_add_joint)
 
 
 def _accept_anchor_as_point(cls: type) -> None:

@@ -479,3 +479,62 @@ def test_shaft_in_bore_is_cylindrical_and_coaxial():
     assert type(conn.joint).__name__ == "CylindricalJoint"
     t, _ = tf_relative_to_frame(w.anchor("axis").frame, asm.frame)
     assert t == pytest.approx([-10, 20, 5 - 30])  # the rod runs down from the hole
+
+
+# --------------------------------------------------------------------------- #
+# One part placed in several assemblies (ground / add_component place copies)
+# --------------------------------------------------------------------------- #
+
+
+def _fresh_world(hole):
+    """Where a screw lands on ``hole`` when its assembly holds its own plate."""
+    asm = Assembly()
+    plate = Plate()
+    asm.ground(plate)
+    screw = Screw()
+    asm.connect(screw, plate.interface(hole))
+    return _world(screw, "head_seat", asm)
+
+
+def test_part_grounded_in_three_assemblies_connects_each_copy():
+    p = Plate()
+    first, second, third = Assembly(), Assembly(), Assembly()
+    for asm in (first, second, third):
+        asm.ground(p)  # the first holds p itself, the others copies of it
+    s0, s1, s2 = Screw(), Screw(), Screw()
+    first.connect(s0, p.interface("hole_0"))
+    before = _world(s0, "head_seat", first)
+
+    second.connect(s1, p.interface("hole_1"))
+    third.connect(s2, p.interface("hole_0"))
+
+    for asm in (first, second, third):
+        assert len(asm.components) == 2 and len(asm.joints) == 1
+    assert _world(s1, "head_seat", second) == pytest.approx([10, 0, 5])
+    assert _world(s1, "head_seat", second) == pytest.approx(_fresh_world("hole_1"))
+    assert _world(s2, "head_seat", third) == pytest.approx(_fresh_world("hole_0"))
+    # The first assembly is unchanged by the other two.
+    assert len(first.components) == 2 and len(first.joints) == 1
+    assert _world(s0, "head_seat", first) == pytest.approx(before)
+
+
+def test_original_placed_in_assembly_wins_over_its_copies():
+    p = Plate()
+    asm = Assembly()
+    asm.ground(p)
+    asm.add_component(p, at=[100, 0, 0])  # a copy next to the original
+    screw = Screw()
+    asm.connect(screw, p.interface("hole_0"))
+    assert _world(screw, "head_seat", asm) == pytest.approx([-10, 0, 5])
+    assert len(asm.components) == 3 and len(asm.joints) == 1
+
+
+def test_several_copies_and_no_original_raise_a_clear_error():
+    p = Plate()
+    Assembly().ground(p)  # the original, placed in another assembly
+    asm = Assembly()
+    asm.add_component(p, at=[0, 0, 0])
+    asm.add_component(p, at=[50, 0, 0])
+    with pytest.raises(ValueError, match="placed 2 times in .* not on its own"):
+        asm.connect(Screw(), p.interface("hole_0"))
+    assert len(asm.joints) == 0

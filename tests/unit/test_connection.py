@@ -72,7 +72,9 @@ def test_connection_applies_modifier_before_placement():
     assembly.add_connection(
         Connection(
             joint=RigidJoint(parent_anchor=mount, child_anchor=pin.anchor("tip")),
-            modifiers=[PartModifier(anchor=mount, operations=[_drill_op(mount, 2.2, 5.0)])],
+            modifiers=[
+                PartModifier(anchor=mount, operations=[_drill_op(mount, 2.2, 5.0)])
+            ],
         )
     )
 
@@ -96,7 +98,9 @@ def test_modifier_reaches_already_converted_root():
     assembly.add_connection(
         Connection(
             joint=RigidJoint(parent_anchor=mount, child_anchor=pin.anchor("tip")),
-            modifiers=[PartModifier(anchor=mount, operations=[_drill_op(mount, 2.2, 5.0)])],
+            modifiers=[
+                PartModifier(anchor=mount, operations=[_drill_op(mount, 2.2, 5.0)])
+            ],
         )
     )
 
@@ -148,3 +152,90 @@ def test_connection_without_modifiers_is_just_a_joint():
     )
     assert len(assembly.joints) == 1
     assert len(assembly.components) == 2
+
+
+def test_explicit_joint_on_copy_of_placed_part():
+    """A joint naming a part placed in another assembly uses this assembly's copy."""
+    plate = _make_plate()
+    first = Assembly()
+    first.add_component(plate)
+    first.add_connection(
+        Connection(
+            joint=RigidJoint(
+                parent_anchor=plate.anchor("mount"),
+                child_anchor=_make_pin().anchor("tip"),
+            )
+        )
+    )
+
+    second = Assembly()
+    second.add_component(plate, at=[0, 40, 0])  # a copy, moved aside
+    pin = _make_pin()
+    second.add_connection(
+        Connection(
+            joint=RigidJoint(
+                parent_anchor=plate.anchor("mount"), child_anchor=pin.anchor("tip")
+            )
+        )
+    )
+
+    assert len(second.components) == 2 and len(second.joints) == 1
+    # The pin sits on the copy's mount anchor (plate moved 40 mm in y).
+    assert second.components[-1].frame.position == pytest.approx([0, 40, 5.0])
+    # The first assembly keeps its own plate and pin.
+    assert len(first.components) == 2 and len(first.joints) == 1
+    assert first.components[-1].frame.position == pytest.approx([0, 0, 5.0])
+
+
+def _placed_twice():
+    """A plate, and a second assembly that holds a copy of it."""
+    plate = _make_plate()
+    Assembly().add_component(plate)
+    second = Assembly()
+    second.add_component(plate)
+    return plate, second
+
+
+@pytest.mark.parametrize("how", ["add_joint", "add_connection"])
+def test_joint_on_a_copy_keeps_the_joint_object(how):
+    """Relations and later moves go through the joint the caller holds."""
+    plate, second = _placed_twice()
+    joint = RigidJoint(
+        parent_anchor=plate.anchor("mount"), child_anchor=_make_pin().anchor("tip")
+    )
+    if how == "add_joint":
+        second.add_joint(joint)
+    else:
+        second.add_connection(Connection(joint=joint))
+    assert any(j is joint for j in second.joints)
+    assert second.components[-1].frame.position == pytest.approx([0, 0, 5.0])
+
+
+def test_anchor_made_after_the_copy():
+    plate, second = _placed_twice()
+    plate.add_anchor(_anchor("late", [0, 9, 5]))
+    side = plate.anchor("late").offset([7, 0, 0])
+    second.add_joint(
+        RigidJoint(parent_anchor=side, child_anchor=_make_pin().anchor("tip"))
+    )
+    assert second.components[-1].frame.position == pytest.approx([7, 9, 5.0])
+    # An anchor both already had still works when their lists differ.
+    second.add_joint(
+        RigidJoint(
+            parent_anchor=plate.anchor("mount"), child_anchor=_make_pin().anchor("tip")
+        )
+    )
+    assert second.components[-1].frame.position == pytest.approx([0, 0, 5.0])
+
+
+def test_modifier_on_a_part_of_another_assembly_cuts_nothing():
+    plate, second = _placed_twice()
+    mount = plate.anchor("mount")
+    before = len(plate.operations)
+    connection = Connection(
+        joint=RigidJoint(parent_anchor=mount, child_anchor=_make_pin().anchor("tip")),
+        modifiers=[PartModifier(anchor=mount, operations=[_drill_op(mount, 2.2, 5.0)])],
+    )
+    with pytest.raises(ValueError, match="holds a copy of it"):
+        second.add_connection(connection)
+    assert len(plate.operations) == before and len(second.components) == 1
