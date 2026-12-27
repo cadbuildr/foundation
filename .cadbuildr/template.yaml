@@ -1,0 +1,5 @@
+extends: library
+models:
+  flange:
+    title: Flange with a ring of bolt holes
+    file: views/flange.py
